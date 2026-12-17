@@ -368,7 +368,7 @@
         const img = document.createElement('img');
         img.src = src;
         img.loading = 'lazy';
-        img.alt = cleanName || (mt === 'sticker' ? 'Sticker' : 'Photo');
+        img.alt = cleanName || (mt === 'sticker' ? t('media.sticker') : t('media.photo'));
         img.addEventListener('click', () => showLightboxForGroup(group, idx));
         img.addEventListener('error', () => {
           msg.is_missing = 1;

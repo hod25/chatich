@@ -44,21 +44,46 @@ def _android_original_path_variants(android_file_path: str) -> str:
     )
 
 
-def _build_android_archive_copies_join(android_file_path: str) -> str:
-    """Return LEFT JOIN arch.archive_copies clause matching Android path variants."""
+# Archive folder of the chat that message `m` belongs to, as an archive_path prefix.
+_ANDROID_CHAT_FOLDER_PREFIX = """COALESCE(
+             (SELECT 'Groups/' || gf.folder || '/' FROM arch.groups gf
+               WHERE gf.chat_row_id = CAST(m.chat_row_id AS TEXT)),
+             (SELECT 'Contacts/' || cof.folder || '/' FROM chat cf
+                JOIN jid jf ON jf._id = cf.jid_row_id
+                LEFT JOIN _jid_map_resolved jmf ON jmf.lid_row_id = cf.jid_row_id
+                LEFT JOIN jid jfr ON jfr._id = jmf.jid_row_id
+                JOIN arch.contacts cof ON cof.number = COALESCE(jfr.user, jf.user)
+               WHERE cf._id = m.chat_row_id LIMIT 1),
+             '?')"""
+
+
+def _android_best_copy(column: str, android_file_path: str, extra: str = "") -> str:
+    """Return a scalar subquery picking one stored copy per message.
+
+    A file sent to several chats has one copy per chat, and two phones can use the same file name for
+    different pictures. The copy in the message's own chat folder wins, then the newest one.
+    """
     variants = _android_original_path_variants(android_file_path)
-    return f"    LEFT JOIN arch.archive_copies ac ON ac.original_path IN (\n{variants}\n    )"
+    # The ranking sits in an inner SELECT: SQLite cannot resolve `m` from a nested query in ORDER BY.
+    return (
+        f"(SELECT picked FROM (\n"
+        f"         SELECT acb.{column} AS picked, acb.rowid AS copy_id,\n"
+        f"                INSTR(acb.archive_path, {_ANDROID_CHAT_FOLDER_PREFIX}) = 1 AS own_chat\n"
+        f"         FROM arch.archive_copies acb\n"
+        f"         WHERE acb.original_path IN (\n{variants}\n         ){extra}\n"
+        f"     ) ORDER BY own_chat DESC, copy_id DESC LIMIT 1)"
+    )
+
+
+def _build_android_archive_copies_join(android_file_path: str) -> str:
+    """Return LEFT JOIN arch.archive_copies clause matching one copy per message."""
+    best = _android_best_copy("rowid", android_file_path)
+    return f"    LEFT JOIN arch.archive_copies ac ON ac.rowid = {best}"
 
 
 def _build_android_archive_path_subquery(android_file_path: str) -> str:
     """Return correlated scalar subquery resolving one non-empty archive_path per Android message."""
-    variants = _android_original_path_variants(android_file_path)
-    return (
-        f"(SELECT ac.archive_path FROM arch.archive_copies ac\n"
-        f"     WHERE ac.original_path IN (\n{variants}\n"
-        f"     ) AND ac.archive_path != ''\n"
-        f"     LIMIT 1)"
-    )
+    return _android_best_copy("archive_path", android_file_path, " AND acb.archive_path != ''")
 
 
 def _build_ios_archive_path_subquery() -> str:
@@ -657,6 +682,7 @@ def detect_schema_capabilities(
     has_ios_mdi_summary = False
     has_pin_in_chat_table = False
     has_chat_archived = False
+    has_chat_lock = False
     has_chat_unseen = False
     has_chat_ephemeral = False
     has_chat_business_state = False
@@ -838,6 +864,7 @@ def detect_schema_capabilities(
                 else set()
             )
             has_chat_archived = "archived" in _chat_cols
+            has_chat_lock = "chat_lock" in _chat_cols
             has_chat_unseen = "unseen_message_count" in _chat_cols
             has_chat_ephemeral = "ephemeral_expiration" in _chat_cols
             has_chat_business_state = "business_chat_state" in _chat_cols
@@ -943,6 +970,7 @@ def detect_schema_capabilities(
         has_mt_url=has_mt_url if wa_db_path is not None else False,
         has_mt_preview_type=has_mt_preview_type if wa_db_path is not None else False,
         has_chat_archived=has_chat_archived,
+        has_chat_lock=has_chat_lock,
         has_cs_archived=has_cs_archived,
         cs_archived_col_name=cs_archived_col_name,
         has_cs_ident=has_cs_ident,

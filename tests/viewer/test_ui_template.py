@@ -199,16 +199,20 @@ class TestHtmlTemplate:
 class TestReactionsFrontendLayout:
     def test_reactions_css_corner_alignment(self):
         """Reactions must be anchored on the receiver's corner:
-        sent (from-me) -> right, recv (from-them) -> left."""
+        sent (from-me) -> inline end, recv (from-them) -> inline start."""
         css = _get_app_css()
 
         sent_match = re.search(r"\.msg-row\.sent\s+\.msg-reactions\s*\{([^}]+)\}", css)
         assert sent_match, ".msg-row.sent .msg-reactions rule missing in app.css"
-        assert "right:" in sent_match.group(1), ".msg-row.sent .msg-reactions must align right"
+        assert "inset-inline-end:" in sent_match.group(1), (
+            ".msg-row.sent .msg-reactions must align to inline end"
+        )
 
         recv_match = re.search(r"\.msg-row\.recv\s+\.msg-reactions\s*\{([^}]+)\}", css)
         assert recv_match, ".msg-row.recv .msg-reactions rule missing in app.css"
-        assert "left:" in recv_match.group(1), ".msg-row.recv .msg-reactions must align left"
+        assert "inset-inline-start:" in recv_match.group(1), (
+            ".msg-row.recv .msg-reactions must align to inline start"
+        )
 
     def test_reactions_css_no_split_badge(self):
         """app.css must not contain opposite-corner split rules (rx-badge-2)."""
@@ -424,7 +428,7 @@ class TestTrack3FeaturePanes:
         css = css_resp.get_data(as_text=True)
         assert ".chat-drawer" in css
         assert "position: absolute;" in css
-        assert "right: 0;" in css
+        assert "inset-inline-end: 0;" in css
         assert "width: 340px;" in css
 
     def test_starred_messages_flyout_card_bubbles_and_tokens(self, app_and_tmp):

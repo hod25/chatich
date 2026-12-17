@@ -65,9 +65,9 @@
     /* ---- sidebar ---- */
     #sidebar {
       width: var(--sidebar-w);
-      max-width: 42vw;
+      max-width: 45vw;
       background: var(--surface);
-      border-right: 1px solid var(--border);
+      border-inline-end: 1px solid var(--border);
       display: flex;
       flex-direction: column;
       flex-shrink: 0;
@@ -76,20 +76,21 @@
 
     #sidebar-filters {
       display: flex;
-      gap: 4px;
-      padding: 8px 10px 4px;
+      gap: 8px;
+      padding: 2px 16px 10px;
       flex-shrink: 0;
-      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
     }
     .filter-btn {
-      flex: 1;
+      flex: 0 0 auto;
       background: var(--surface2);
       border: none;
-      border-radius: 12px;
+      border-radius: 16px;
       color: var(--text-muted);
       cursor: pointer;
-      font-size: 12px;
-      padding: 4px 8px;
+      font-size: 14px;
+      padding: 6px 12px;
       white-space: nowrap;
       margin: 0;
     }
@@ -98,7 +99,7 @@
     .filter-btn { transition: background 0.15s, color 0.15s; }
 
     #search-box {
-      padding: 10px;
+      padding: 10px 16px;
       display: flex;
       align-items: center;
       position: relative;
@@ -107,11 +108,11 @@
     #search-input {
       width: 100%;
       flex: 1;
-      height: 36px;
+      height: 40px;
       background: var(--surface2);
       border: none;
-      border-radius: 8px;
-      padding: 8px 32px 8px 12px;
+      border-radius: 20px;
+      padding-block: 8px 8px; padding-inline: 18px 40px;
       color: var(--text);
       font-size: 14px;
       outline: none;
@@ -126,7 +127,7 @@
     #search-input:focus { box-shadow: 0 0 0 2px var(--accent); }
     #search-clear {
       position: absolute;
-      right: 18px;
+      inset-inline-end: 26px;
       top: 50%;
       transform: translateY(-50%);
       background: none;

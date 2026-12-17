@@ -98,7 +98,7 @@
 
 .stats-voice-cmp-val {
   min-width: 48px;
-  text-align: right;
+  text-align: end;
   font-variant-numeric: tabular-nums;
   color: var(--text);
   font-weight: 500;

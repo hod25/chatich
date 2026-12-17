@@ -7,7 +7,8 @@ import sqlite3
 from functools import lru_cache
 from pathlib import Path
 
-SUPPORTED_LANGUAGES = ("en", "de", "fr", "it", "es")
+SUPPORTED_LANGUAGES = ("en", "de", "fr", "it", "es", "he")
+RTL_LANGUAGES = frozenset({"he"})
 DEFAULT_LANGUAGE = "en"
 _LOCALES_DIR = Path(__file__).resolve().parent / "locales"
 

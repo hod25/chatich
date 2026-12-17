@@ -14,6 +14,7 @@ from ...protobuf import _extract_ios_group_description, _parse_ios_chat_session_
 from ...system_events import ALLOWED_GROUP_SYSTEM_ACTIONS
 from ..communities import enrich_chats_with_communities
 from ..sql_builder import _SUPPORTED_ANDROID_SYSTEM_ACTIONS, _clean_user_sql
+from .avatars import flag_chat_avatars
 from .list_formatting import apply_last_message_preview
 
 
@@ -211,6 +212,7 @@ def _query_android_chats(conn: sqlite3.Connection, ctx: Any) -> list[dict[str, A
     )
     ldn_chat_user_arm = "NULLIF(ldn_c.username, '')," if ctx.caps.has_lid_dn else ""
     chat_archived_col = "COALESCE(c.archived, 0)" if ctx.caps.has_chat_archived else "0"
+    chat_locked_col = "COALESCE(c.chat_lock, 0)" if ctx.caps.has_chat_lock else "0"
     chat_unseen_col = "COALESCE(c.unseen_message_count, 0)" if ctx.caps.has_chat_unseen else "0"
     chat_ephemeral_col = (
         "COALESCE(c.ephemeral_expiration, 0)" if ctx.caps.has_chat_ephemeral else "0"
@@ -225,6 +227,7 @@ def _query_android_chats(conn: sqlite3.Connection, ctx: Any) -> list[dict[str, A
         SELECT
             c._id                                               AS chat_row_id,
             {chat_archived_col}                                 AS is_archived,
+            {chat_locked_col}                                   AS is_locked,
             {chat_unseen_col}                                   AS unread_count,
             {chat_ephemeral_col}                                AS ephemeral_duration,
             {chat_biz_col}                                      AS business_chat_state,
@@ -335,6 +338,7 @@ def _query_android_chats(conn: sqlite3.Connection, ctx: Any) -> list[dict[str, A
                 p_time = max(p_time, android_pinned_map[jid_cand])
         r_dict["is_pinned"] = is_pin
         r_dict["pinned_time"] = p_time
+        r_dict["is_locked"] = bool(r_dict.get("is_locked"))
         r_dict["unread_count"] = int(r_dict.get("unread_count") or 0)
         r_dict["ephemeral_duration"] = int(r_dict.get("ephemeral_duration") or 0)
         biz_state = int(r_dict.pop("business_chat_state", 0) or 0)
@@ -350,6 +354,8 @@ def _query_android_chats(conn: sqlite3.Connection, ctx: Any) -> list[dict[str, A
             existing = deduped_chats[cid]
             if r_dict.get("is_archived"):
                 existing["is_archived"] = 1
+            if r_dict.get("is_locked"):
+                existing["is_locked"] = True
             existing["unread_count"] = max(existing["unread_count"], r_dict["unread_count"])
             existing["ephemeral_duration"] = max(
                 existing["ephemeral_duration"], r_dict["ephemeral_duration"]
@@ -918,4 +924,5 @@ def list_chats(ctx: Any) -> list[dict[str, Any]]:
     for c in result:
         c["has_preservation"] = has_preservation
     _hydrate_chat_preview_mentions(result, ctx.source_type, conn, pres)
+    flag_chat_avatars(result, conn, ctx)
     return enrich_chats_with_communities(result, conn, ctx)

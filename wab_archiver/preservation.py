@@ -1582,6 +1582,10 @@ def diff_and_extract_android(
                     WHEN {chat_subject_expr} IS NOT NULL THEN
                         COALESCE(
                             (SELECT CAST(cur_c._id AS TEXT) FROM chat cur_c JOIN jid cur_j ON cur_j._id = cur_c.jid_row_id WHERE cur_j.user = j_chat.user),
+                            -- The old row id may belong to another chat after a fresh start.
+                            CASE WHEN j_chat.user IS NOT NULL
+                                  AND EXISTS (SELECT 1 FROM chat taken WHERE taken._id = m.chat_row_id)
+                                 THEN CAST(2000000000000 + m.chat_row_id AS TEXT) END,
                             CAST(m.chat_row_id AS TEXT)
                         )
                     ELSE COALESCE(j_chat.user, CAST(m.chat_row_id AS TEXT))
@@ -1701,6 +1705,10 @@ def diff_and_extract_android(
                     WHEN {chat_subject_expr} IS NOT NULL THEN
                         COALESCE(
                             (SELECT CAST(cur_c._id AS TEXT) FROM chat cur_c JOIN jid cur_j ON cur_j._id = cur_c.jid_row_id WHERE cur_j.user = j_chat.user),
+                            -- The old row id may belong to another chat after a fresh start.
+                            CASE WHEN j_chat.user IS NOT NULL
+                                  AND EXISTS (SELECT 1 FROM chat taken WHERE taken._id = m.chat_row_id)
+                                 THEN CAST(2000000000000 + m.chat_row_id AS TEXT) END,
                             CAST(m.chat_row_id AS TEXT)
                         )
                     ELSE COALESCE(j_chat.user, CAST(m.chat_row_id AS TEXT))

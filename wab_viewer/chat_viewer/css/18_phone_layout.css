@@ -9,7 +9,7 @@
       #sidebar {
         width: 100%;
         max-width: none;
-        border-right: 0;
+        border-inline-end: 0;
       }
 
       #chat-pane {
@@ -47,7 +47,7 @@
         flex-shrink: 0;
         width: 40px;
         height: 40px;
-        margin: 0 0 0 -8px;
+        margin-block: 0 0; margin-inline: -8px 0;
         padding: 0;
         border: 0;
         border-radius: 50%;
@@ -66,7 +66,7 @@
         top: 0;
         z-index: 1;
         align-self: flex-start;
-        margin: -16px 0 8px -16px;
+        margin-block: -16px 8px; margin-inline: -16px 0;
         background: var(--bg);
       }
     }

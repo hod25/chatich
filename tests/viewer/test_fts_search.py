@@ -356,7 +356,7 @@ class TestPhase2ArchivedAndSearch:
         resp = client.get("/static/app.js")
         assert resp.status_code == 200
         js = resp.get_data(as_text=True)
-        assert "allChats.filter(c => !c.is_archived)" in js
+        assert "listedChats.filter(c => !c.is_archived && !c.is_locked)" in js
 
     def test_ios_archived_chats_api(self, tmp_path):
         """GET /api/chats returns is_archived = 1 from ZWACHATSESSION.ZARCHIVED on iOS."""
@@ -481,6 +481,36 @@ class TestPhase2ArchivedAndSearch:
             matching = [c for c in chats if c["id"] == "15550002222"]
             assert len(matching) == 1
             assert matching[0]["is_archived"] == 1
+
+    def test_android_locked_chat_is_flagged(self, tmp_path):
+        """A chat locked on the phone is returned with is_locked, the others without it."""
+        wa_conn = make_android_db(tmp_path / "msgstore.db")
+        make_archive_db(tmp_path / ".wa_media_archiver.db").close()
+        for table, col in (
+            ("jid", "server TEXT"),
+            ("chat", "archived INTEGER"),
+            ("chat", "chat_lock INTEGER"),
+        ):
+            cols = {r[1] for r in wa_conn.execute(f"PRAGMA table_info({table})").fetchall()}
+            if col.split()[0] not in cols:
+                wa_conn.execute(f"ALTER TABLE {table} ADD COLUMN {col}")
+        for n, lock in ((1, 1), (2, None)):
+            wa_conn.execute(
+                "INSERT INTO jid (_id, user, server, raw_string) VALUES (?, ?, 's.whatsapp.net', ?)",
+                (n, f"1555000222{n}", f"1555000222{n}@s.whatsapp.net"),
+            )
+            wa_conn.execute(
+                "INSERT INTO chat (_id, jid_row_id, archived, sort_timestamp, chat_lock) VALUES (?, ?, 1, 1000, ?)",
+                (n, n, lock),
+            )
+        wa_conn.commit()
+        wa_conn.close()
+
+        app = viewer.create_app(tmp_path, rescan=False)
+        app.config["TESTING"] = True
+        with app.test_client() as client:
+            locked = {c["id"]: c["is_locked"] for c in client.get("/api/chats").get_json()}
+        assert locked == {"15550002221": True, "15550002222": False}
 
     def test_ios_archived_chat_without_messages_not_pruned(self, tmp_path):
         """Archived iOS chat with zero messages must not be pruned from /api/chats."""

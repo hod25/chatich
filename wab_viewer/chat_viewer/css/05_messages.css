@@ -52,12 +52,12 @@
     .msg-row.sent .msg-bubble {
       background: var(--bubble-out);
       color: var(--bubble-out-text);
-      border-bottom-right-radius: 2px;
+      border-end-end-radius: 2px;
     }
     .msg-row.recv .msg-bubble {
       background: var(--bubble-in);
       color: var(--bubble-in-text);
-      border-bottom-left-radius: 2px;
+      border-end-start-radius: 2px;
     }
     .msg-forwarded {
       display: flex;
@@ -165,22 +165,22 @@
     .msg-text code,   .msg-caption code   { font-family: monospace; font-size: 0.9em; background: var(--code-bg, rgba(0,0,0,.07)); border-radius: 3px; padding: 0 3px; }
     .msg-text pre,    .msg-caption pre    { font-family: monospace; font-size: 0.9em; white-space: pre-wrap; word-break: break-all; background: var(--code-bg, rgba(0,0,0,.07)); border-radius: 4px; padding: 6px 8px; margin: 4px 0; }
     .msg-text pre code, .msg-caption pre code { background: none; padding: 0; }
-    .msg-text blockquote, .msg-caption blockquote { border-left: 3px solid var(--accent); margin: 2px 0 2px 4px; padding-left: 8px; opacity: 0.8; }
+    .msg-text blockquote, .msg-caption blockquote { border-inline-start: 3px solid var(--accent); margin-block: 2px 2px; margin-inline: 4px 0; padding-inline-start: 8px; opacity: 0.8; }
     .msg-text h1, .msg-text h2, .msg-text h3, .msg-caption h1, .msg-caption h2, .msg-caption h3 { font-weight: 700; margin: 0; line-height: 1.4; }
     .msg-text h1, .msg-caption h1 { font-size: 1.15em; }
     .msg-text h2, .msg-caption h2 { font-size: 1.07em; }
     .msg-text h3, .msg-caption h3 { font-size: 1em; }
-    .msg-text ul, .msg-text ol, .msg-caption ul, .msg-caption ol { margin: 2px 0 2px 1.2em; padding: 0; }
+    .msg-text ul, .msg-text ol, .msg-caption ul, .msg-caption ol { margin-block: 2px 2px; margin-inline: 1.2em 0; padding: 0; }
     .msg-text li, .msg-caption li { margin: 0; }
-    .msg-meta { font-size: 10px; color: var(--text-muted); text-align: right; margin-top: 2px; }
-    .msg-edited { display: inline; font-size: 10px; margin-right: 4px; color: inherit; user-select: none; }
+    .msg-meta { font-size: 10px; color: var(--text-muted); text-align: end; margin-top: 2px; }
+    .msg-edited { display: inline; font-size: 10px; margin-inline-end: 4px; color: inherit; user-select: none; }
     .msg-preserved {
       display: inline-block;
       font-size: 10px;
       font-weight: 600;
       line-height: 1.2;
       padding: 1px 5px;
-      margin-right: 4px;
+      margin-inline-end: 4px;
       border-radius: 3px;
       background: var(--preserved-bg);
       color: var(--preserved-text);
@@ -194,7 +194,7 @@
       align-items: center;
       justify-content: center;
       vertical-align: -1px;
-      margin-right: 3px;
+      margin-inline-end: 3px;
       user-select: none;
     }
     .msg-meta-icon svg {
@@ -235,11 +235,11 @@
       user-select: none;
       white-space: nowrap;
     }
-    .msg-row.sent .msg-reactions { right: 8px; }
-    .msg-row.recv .msg-reactions { left: 8px; }
+    .msg-row.sent .msg-reactions { inset-inline-end: 8px; }
+    .msg-row.recv .msg-reactions { inset-inline-start: 8px; }
     .msg-row.has-reactions { margin-bottom: 12px; }
     .msg-row.has-reactions .msg-bubble { min-width: 64px; }
-    .rx-count { font-size: 11px; opacity: 0.85; margin-left: 2px; }
+    .rx-count { font-size: 11px; opacity: 0.85; margin-inline-start: 2px; }
     .rx-details-total {
       font-weight: 600;
       padding-bottom: 6px;
@@ -296,7 +296,7 @@
     .msg-view-once-badge {
       position: absolute;
       top: 8px;
-      right: 8px;
+      inset-inline-end: 8px;
       background: rgba(0, 0, 0, 0.65);
       backdrop-filter: blur(4px);
       -webkit-backdrop-filter: blur(4px);

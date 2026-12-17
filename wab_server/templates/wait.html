@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block head %}{% if reason == "archiving" %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block content %}
+{% if reason == "archiving" %}
+<h1>{{ tr("הגיבוי בעיבוד", "Processing the backup") }}</h1><p>{{ tr("הצ'אטים ייפתחו כאן לבד כשהעיבוד יסתיים.", "The chats will open here when it is done.") }}</p>
+{% elif reason == "no_backup" %}
+<h1>{{ tr("עוד אין צ'אטים", "No chats yet") }}</h1><p>{{ tr("הם יופיעו אחרי הגיבוי הראשון מהטלפון.", "They will appear after the first backup from the phone.") }}</p>
+{% else %}
+<h1>{{ tr("הצ'אטים לא נפתחו", "The chats did not open") }}</h1><p>{{ tr("נסו לרענן. אם זה חוזר, בדקו את הקובץ viewer.log בשרת.", "Try to refresh. If it happens again, check the file viewer.log on the server.") }}</p>
+{% endif %}
+<a class="button" href="/server/">{{ tr("לחשבון שלי", "My account") }}</a>
+{% endblock %}

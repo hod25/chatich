@@ -13,6 +13,7 @@ import argparse
 import atexit
 import contextlib
 import csv
+import hashlib
 import logging
 import mimetypes
 import os
@@ -674,6 +675,26 @@ class CopyResult(tuple):
         return instance
 
 
+def _known_hash(
+    cursor: sqlite3.Cursor | None, src: str, dest_path: str, file_path: str, output_root: str
+):
+    """The recorded hash, if the source and the archived copy are one file on disk (a hard link).
+
+    Such a file was already archived from this very source, so there is nothing to read or compare.
+    """
+    if cursor is None or not os.path.samefile(
+        db.ensure_long_path(src), db.ensure_long_path(dest_path)
+    ):
+        return None
+    rel = os.path.relpath(dest_path, output_root).replace(os.sep, "/")
+    row = cursor.execute(
+        "SELECT f.md5 FROM archive_copies ac JOIN files f ON f.original_path = ac.original_path "
+        "WHERE ac.original_path = ? AND ac.archive_path = ?",
+        (file_path, rel),
+    ).fetchone()
+    return row[0] if row else None
+
+
 def _copy_or_skip(
     src: str,
     dest_path: str,
@@ -726,9 +747,11 @@ def _copy_or_skip(
         return CopyResult(1, 0, 0, 0)
 
     if os.path.exists(lp_dest):
-        src_hash = file_md5(src)
-        dest_path = find_identical_variant(dest_path, src_hash) or dest_path
-        lp_dest = db.ensure_long_path(dest_path)
+        src_hash = _known_hash(cursor, src, dest_path, file_path, output_root)
+        if src_hash is None:
+            src_hash = file_md5(src)
+            dest_path = find_identical_variant(dest_path, src_hash) or dest_path
+            lp_dest = db.ensure_long_path(dest_path)
         rel = os.path.relpath(dest_path, output_root).replace(os.sep, "/")
         if archived_file_set is not None and (file_path, rel, src_hash) in archived_file_set:
             resolved = None
@@ -2524,6 +2547,80 @@ def _warn_network_paths(args: argparse.Namespace, logger: logging.Logger):
             )
 
 
+_SQLITE_MAGIC = b"SQLite format 3\x00"
+_DECRYPT_CHUNK_SIZE = 4 * 1024 * 1024
+
+
+def _stream_decrypt_crypt15(
+    encrypted_path: str, payload_start: int, aes_key: bytes, iv: bytes, partial_path: str
+) -> None:
+    """Decrypt and decompress a .crypt15 file to `partial_path` in fixed-size chunks.
+
+    A phone backup of a few hundred MB otherwise needs several times its size in RAM. Raises
+    ValueError if the key is wrong or the file is damaged; the caller removes the partial file.
+    """
+    from Cryptodome.Cipher import AES
+
+    size = os.path.getsize(encrypted_path)
+    if size < payload_start + 32:
+        raise ValueError("the file is truncated")
+
+    # Single-file backups end with <GCM tag><MD5 of everything before it>, multi-file ones with the tag.
+    md5 = hashlib.md5(usedforsecurity=False)
+    with open(encrypted_path, "rb") as src:
+        remaining = size - 16
+        while remaining:
+            chunk = src.read(min(_DECRYPT_CHUNK_SIZE, remaining))
+            if not chunk:
+                raise ValueError("the file is truncated")
+            md5.update(chunk)
+            remaining -= len(chunk)
+        has_checksum = src.read(16) == md5.digest()
+        payload_end = size - (32 if has_checksum else 16)
+
+        cipher = AES.new(aes_key, AES.MODE_GCM, iv)
+        inflater = None
+        head = b""
+        src.seek(payload_start)
+        remaining = payload_end - payload_start
+        with open(partial_path, "wb") as out:
+            first = True
+            while remaining:
+                chunk = src.read(min(_DECRYPT_CHUNK_SIZE, remaining))
+                if not chunk:
+                    raise ValueError("the file is truncated")
+                remaining -= len(chunk)
+                data = cipher.decrypt(chunk)
+                if first:
+                    first = False
+                    if not data.startswith(_SQLITE_MAGIC):
+                        inflater = zlib.decompressobj()
+                while data:
+                    if inflater is None:
+                        plain, data = data, b""
+                    else:
+                        try:
+                            plain = inflater.decompress(data, _DECRYPT_CHUNK_SIZE)
+                        except zlib.error as e:
+                            raise ValueError(
+                                "decrypted output is not a valid SQLite database"
+                            ) from e
+                        data = inflater.unconsumed_tail
+                    if len(head) < len(_SQLITE_MAGIC):
+                        head += plain[: len(_SQLITE_MAGIC)]
+                        if not head.startswith(_SQLITE_MAGIC[: len(head)]):
+                            raise ValueError("decrypted output is not a valid SQLite database")
+                    out.write(plain)
+            if inflater is not None:
+                out.write(inflater.flush())
+                if not inflater.eof:
+                    raise ValueError("the compressed data ends too early")
+        if len(head) < len(_SQLITE_MAGIC):
+            raise ValueError("decrypted output is not a valid SQLite database")
+        src.seek(payload_end)
+        cipher.verify(src.read(16))
+
+
 def decrypt_msgstore(
     encrypted_path: str,
     e2e_key: str,
@@ -2542,6 +2639,7 @@ def decrypt_msgstore(
         The output path to the decrypted database file.
     """
     try:
+        from wa_crypt_tools.lib.db.db15 import Database15
         from wa_crypt_tools.lib.db.dbfactory import DatabaseFactory
         from wa_crypt_tools.lib.key.keyfactory import KeyFactory
     except ImportError:
@@ -2586,10 +2684,40 @@ def decrypt_msgstore(
                 )
                 raise SystemExit(1)
 
-            encrypted_payload = msg_file.read()
+            if isinstance(db_file, Database15):
+                payload_start = msg_file.tell()
+                encrypted_payload = b""
+            else:
+                payload_start = None
+                encrypted_payload = msg_file.read()
     except OSError as e:
         logger.error(f"Failed to read encrypted database file '{encrypted_path}': {e}")
         raise SystemExit(1)
+
+    if payload_start is not None:
+        output_dir = os.path.dirname(output_path)
+        if output_dir:
+            os.makedirs(output_dir, exist_ok=True)
+        partial_path = output_path + ".partial"
+        try:
+            _stream_decrypt_crypt15(
+                encrypted_path, payload_start, key.get(), db_file.get_iv(), partial_path
+            )
+            if os.path.exists(output_path):
+                logger.warning(f"Overwriting existing {output_path} with decrypted database.")
+            _clean_sqlite_files(output_path)
+            os.replace(partial_path, output_path)
+        except (OSError, ValueError) as e:
+            logger.error(
+                f"Decryption failed for '{encrypted_path}': {e}.\n"
+                "  The key file may not match this backup, or the file is corrupted."
+            )
+            raise SystemExit(1)
+        finally:
+            with contextlib.suppress(OSError):
+                os.unlink(partial_path)
+        logger.info("Decryption complete.")
+        return output_path
 
     try:
         decrypted = db_file.decrypt(key, encrypted_payload)
@@ -3641,6 +3769,10 @@ def run_forward_mode(args: argparse.Namespace, logger: logging.Logger):
                 logger.info(f"Preserving {len(locked_numbers)} user-locked contact(s).")
             logger.info(f"Contact index loaded: {len(folder_index)} known contact(s).")
 
+            if platform == "android" and not args.dry_run:
+                archive_db.rekey_groups(
+                    archive_conn, cursor, preservation.get_preserved_db_path(args.output), logger
+                )
             group_index = archive_db.load_groups_from_db(archive_conn)
             logger.info(f"Group index loaded: {len(group_index)} known group(s).")
 
@@ -3751,6 +3883,8 @@ def run_forward_mode(args: argparse.Namespace, logger: logging.Logger):
                 archive_conn.commit()
                 archive_db.save_contacts_to_db(archive_conn, updated_index)
                 archive_db.save_groups_to_db(archive_conn, updated_group_index)
+                if platform == "android":
+                    archive_db.rekey_groups(archive_conn, cursor, None, logger)
                 archive_conn.execute("ANALYZE")
                 archive_conn.commit()
                 logger.info(

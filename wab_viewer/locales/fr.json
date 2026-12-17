@@ -66,6 +66,7 @@
     "loading_chats": "Chargement des discussions…",
     "no_matches": "Aucun résultat",
     "no_archived_match": "Aucune discussion archivée ne correspond à « {query} ».",
+    "locked_title": "Discussions verrouillées",
     "archived_title": "Discussions archivées",
     "archived_empty": "Aucune discussion archivée dans cette sauvegarde.",
     "preserved_badge_title": "Conservé depuis la sauvegarde • Discussion supprimée sur l'appareil",

@@ -475,6 +475,42 @@ class TestDecryptMsgstore:
             assert "Overwriting existing" in mock_warn.call_args[0][0]
 
     @_requires_wa_crypt_tools
+    @pytest.mark.parametrize("chunk_size", [7, 64, 4096])
+    def test_decrypt_is_chunk_size_independent(
+        self, tmp_path, logger, synthetic_db, monkeypatch, chunk_size
+    ):
+        monkeypatch.setattr(wa, "_DECRYPT_CHUNK_SIZE", chunk_size)
+        crypt_path = tmp_path / "msgstore.db.crypt15"
+        output_path = tmp_path / "msgstore.db"
+        encrypted = _create_synthetic_crypt15(synthetic_db, "11" * 32)
+        for name, data in (("single-file", encrypted), ("multi-file", encrypted[:-16])):
+            crypt_path.write_bytes(data)
+            output_path.unlink(missing_ok=True)
+            wa.decrypt_msgstore(str(crypt_path), "11" * 32, str(output_path), logger)
+            assert output_path.read_bytes() == synthetic_db, name
+
+    @_requires_wa_crypt_tools
+    @pytest.mark.parametrize("damage", ["flipped", "truncated"])
+    def test_decrypt_damaged_backup_keeps_existing_output(
+        self, tmp_path, logger, synthetic_db, damage
+    ):
+        encrypted = bytearray(_create_synthetic_crypt15(synthetic_db, "11" * 32))
+        if damage == "flipped":
+            encrypted[-40] ^= 1
+        else:
+            del encrypted[-100:]
+        crypt_path = tmp_path / "msgstore.db.crypt15"
+        crypt_path.write_bytes(bytes(encrypted))
+        output_path = tmp_path / "msgstore.db"
+        output_path.write_bytes(b"previous good database")
+
+        with pytest.raises(SystemExit):
+            wa.decrypt_msgstore(str(crypt_path), "11" * 32, str(output_path), logger)
+
+        assert output_path.read_bytes() == b"previous good database"
+        assert not (tmp_path / "msgstore.db.partial").exists()
+
+    @_requires_wa_crypt_tools
     def test_decrypt_key_candidate_oserror(self, tmp_path, logger):
         key_file = tmp_path / "inaccessible.key"
         key_file.write_text("something", encoding="utf-8")

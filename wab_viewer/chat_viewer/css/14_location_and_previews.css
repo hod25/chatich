@@ -74,12 +74,12 @@
       word-break: break-word;
     }
     .msg-location-card.is-live-location {
-      border-left: 3px solid var(--accent);
+      border-inline-start: 3px solid var(--accent);
     }
     .location-map-type-chip {
       position: absolute;
       top: 7px;
-      left: 7px;
+      inset-inline-start: 7px;
       display: inline-flex;
       align-items: center;
       gap: 5px;
@@ -157,7 +157,7 @@
     }
     .location-map-hover-hint {
       position: absolute;
-      bottom: 7px; right: 7px;
+      bottom: 7px; inset-inline-end: 7px;
       display: inline-flex; align-items: center; gap: 4px;
       padding: 3px 8px;
       border-radius: 12px;

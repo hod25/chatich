@@ -10,7 +10,16 @@ from typing import TYPE_CHECKING
 
 from shared import db
 
-from .db_cache import _ensure_jid_map_resolved, _find_ios_db, get_cache_db_path
+from .db_cache import (
+    _ensure_jid_map_resolved,
+    _find_ios_db,
+    dump_temp_tables,
+    get_cache_db_path,
+    load_temp_tables,
+    lookup_stamp,
+    read_lookup,
+    write_lookup,
+)
 
 if TYPE_CHECKING:
     from flask import Flask
@@ -99,6 +108,7 @@ class SchemaCapabilities:
     has_mt_url: bool
     has_mt_preview_type: bool
     has_chat_archived: bool
+    has_chat_lock: bool
     has_cs_archived: bool
     cs_archived_col_name: str
     has_cs_ident: bool
@@ -220,6 +230,8 @@ class ViewerContext:
         self.archive_conn = archive_conn
         self._owner_tid = threading.get_ident()
         self.wa_local = threading.local()
+        self.resolved_lock = threading.Lock()
+        self.resolved_tables: tuple[int, list[tuple[str, str, list[tuple]]]] | None = None
         self.indexing_state = indexing_state
         self.indexing_lock = indexing_lock
         self.bulk_index_state = bulk_index_state
@@ -302,12 +314,33 @@ class ViewerContext:
             conn.execute("PRAGMA temp_store = MEMORY")
             conn.execute("ATTACH DATABASE ? AS arch", (str(self.archive_db_path),))
             if self.source_type == "android":
-                _ensure_jid_map_resolved(conn, self.get_archive())
+                self._resolve_jids(conn)
             if self.source_type == "ios":
                 self._init_ios_connection(conn)
             self.wa_local.conn = conn
             self.wa_local.contacts_gen = self.contacts_generation
         return conn
+
+    def _resolve_jids(self, conn: sqlite3.Connection) -> None:
+        """Give a new connection its lookup tables, working them out once for every backup.
+
+        A threaded server opens a connection per request, and on a large backup the work takes
+        seconds. The lock also keeps requests that arrive together from all doing it at once.
+        """
+        with self.resolved_lock:
+            generation = self.contacts_generation
+            if self.resolved_tables is None or self.resolved_tables[0] != generation:
+                stamp = lookup_stamp(self.wa_db_path, conn)
+                tables = read_lookup(self.get_cache(), stamp)
+                if tables is None:
+                    _ensure_jid_map_resolved(conn, self.get_archive())
+                    tables = dump_temp_tables(conn)
+                    write_lookup(self.get_cache(), stamp, tables)
+                    self.resolved_tables = (generation, tables)
+                    return
+                self.resolved_tables = (generation, tables)
+            tables = self.resolved_tables[1]
+        load_temp_tables(conn, tables)
 
     def _populate_ios_address_book_contacts(
         self, conn: sqlite3.Connection, address_book_db: Path

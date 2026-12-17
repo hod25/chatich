@@ -9,7 +9,7 @@ _PICO_CSS = _PICO_CSS.replace('@charset "UTF-8";', "", 1)
 HTML_TEMPLATE = (
     r"""
 <!DOCTYPE html>
-<html lang="{{ lang | default('en') }}" data-theme="dark">
+<html lang="{{ lang | default('en') }}" dir="{{ text_dir | default('ltr') }}" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -47,7 +47,7 @@ HTML_TEMPLATE = (
   <div id="header">
     <div id="header-brand">
       <h1 data-i18n="app.title">WhatsApp Backup Viewer</h1>
-      <span class="subtitle">{{ output_root }}{% if platform_name %} • <span class="platform-badge">{{ platform_name }}</span>{% endif %}</span>
+      <span class="subtitle">{{ output_root }}{% if platform_name %}{% if output_root %} • {% endif %}<span class="platform-badge">{{ platform_name }}</span>{% endif %}</span>
     </div>
     <div id="header-actions">
       <button id="contacts-mgmt-btn" title="Contacts" aria-label="Contacts" data-i18n-title="nav.contacts" data-i18n-aria="nav.contacts">
@@ -472,6 +472,7 @@ HTML_TEMPLATE = (
                   <option value="fr">Français</option>
                   <option value="it">Italiano</option>
                   <option value="es">Español</option>
+                  <option value="he">עברית</option>
                 </select>
               </div>
             </div>
@@ -520,7 +521,7 @@ HTML_TEMPLATE = (
         <span class="settings-footer-sep" aria-hidden="true">-</span>
         <span id="settings-version">v{{ version }}</span>
       </div>
-      <a id="settings-repo-link" href="https://github.com/auanasgheps/whatsapp-backup-tools" target="_blank" rel="noopener noreferrer" data-i18n="app.repository">Info &amp; Repository</a>
+      <a id="settings-repo-link" href="https://github.com/hod25/chatich" target="_blank" rel="noopener noreferrer" data-i18n="app.repository">Info &amp; Repository</a>
     </div>
   </div>
 </div>

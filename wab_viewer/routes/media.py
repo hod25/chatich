@@ -32,7 +32,13 @@ from ..hydration import (
     _hydrate_live_photos,
     _hydrate_quoted_rows,
 )
-from ..locales_loader import DEFAULT_LANGUAGE, load_locale, resolve_request_lang, server_t
+from ..locales_loader import (
+    DEFAULT_LANGUAGE,
+    RTL_LANGUAGES,
+    load_locale,
+    resolve_request_lang,
+    server_t,
+)
 from ..preserved import (
     _merge_messages,
     _query_preserved_media,
@@ -1452,12 +1458,13 @@ def index():
     en_fallback_data = load_locale(DEFAULT_LANGUAGE)
     return render_template_string(
         HTML_TEMPLATE,
-        output_root=str(ctx.output_root),
+        output_root="" if current_app.config.get("HIDE_OUTPUT_ROOT") else str(ctx.output_root),
         base_path=current_app.config.get("BASE_PATH", ""),
         version=get_version(),
         platform_name=p_name,
         schema_alert=current_app.config.get("SCHEMA_ALERT"),
         lang=lang,
+        text_dir="rtl" if lang in RTL_LANGUAGES else "ltr",
         locale_data=locale_data,
         en_fallback_data=en_fallback_data,
         t=lambda key, **kw: server_t(lang, key, **kw),

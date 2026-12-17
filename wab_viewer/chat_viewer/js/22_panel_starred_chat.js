@@ -141,7 +141,7 @@
         body.appendChild(card);
       });
     } catch {
-      body.innerHTML = '<div class="starred-empty"><span class="starred-empty-icon">⚠️</span><span>Unable to load starred messages</span></div>';
+      body.innerHTML = `<div class="starred-empty"><span class="starred-empty-icon">⚠️</span><span>${esc(t('starred.unable_to_load'))}</span></div>`;
     }
   }
 

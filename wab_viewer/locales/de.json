@@ -66,6 +66,7 @@
     "loading_chats": "Chats werden geladen…",
     "no_matches": "Keine Treffer",
     "no_archived_match": "Keine archivierten Chats passend zu „{query}“.",
+    "locked_title": "Gesperrte Chats",
     "archived_title": "Archivierte Chats",
     "archived_empty": "Keine archivierten Chats in diesem Backup.",
     "preserved_badge_title": "Aus Backup gesichert • Chat auf Gerät gelöscht",

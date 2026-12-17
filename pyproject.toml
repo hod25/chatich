@@ -31,6 +31,7 @@ dependencies = [
     "iphone-backup-decrypt",
     "cryptography",
     "lzfse",
+    "segno",
 ]
 
 [project.optional-dependencies]
@@ -52,31 +53,33 @@ all = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/auanasgheps/whatsapp-backup-tools"
-Documentation = "https://github.com/auanasgheps/whatsapp-backup-tools#readme"
-Repository = "https://github.com/auanasgheps/whatsapp-backup-tools"
-Issues = "https://github.com/auanasgheps/whatsapp-backup-tools/issues"
+Homepage = "https://github.com/hod25/chatich"
+Documentation = "https://github.com/hod25/chatich#readme"
+Repository = "https://github.com/hod25/chatich"
+Issues = "https://github.com/hod25/chatich/issues"
 
 [project.scripts]
 wab-archiver = "wab_archiver.__main__:main"
 wab-viewer = "wab_viewer.__main__:main"
 wab-sweeper = "wab_sweeper.__main__:main"
+wab-server = "wab_server.__main__:main"
 
 [build-system]
 requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["shared*", "wab_archiver*", "wab_viewer*", "wab_sweeper*"]
+include = ["shared*", "wab_archiver*", "wab_viewer*", "wab_sweeper*", "wab_server*"]
 
 [tool.setuptools.package-data]
+wab_server = ["templates/*.html"]
 "wab_viewer" = ["locales/*.json"]
 "wab_viewer.chat_viewer" = ["*.svg", "pico.min.css", "css/*.css", "js/*.js"]
 
 [tool.ruff]
 target-version = "py311"
 line-length = 100
-src = ["shared", "wab_archiver", "wab_viewer", "wab_sweeper", "tests"]
+src = ["shared", "wab_archiver", "wab_viewer", "wab_sweeper", "wab_server", "tests"]
 
 [tool.ruff.lint]
 select = [
@@ -103,7 +106,7 @@ indent-style = "space"
 line-ending = "auto"
 
 [tool.ty.src]
-include = ["shared", "wab_archiver", "wab_viewer", "wab_sweeper", "tests"]
+include = ["shared", "wab_archiver", "wab_viewer", "wab_sweeper", "wab_server", "tests"]
 exclude = ["Extras"]
 
 [tool.ty.environment]

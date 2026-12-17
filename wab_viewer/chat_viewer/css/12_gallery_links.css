@@ -19,7 +19,7 @@
       width: 96px;
       height: 96px;
       background: var(--surface);
-      border-right: 1px solid var(--border);
+      border-inline-end: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -40,7 +40,7 @@
     .gallery-rich-link-body {
       flex: 1;
       min-width: 0;
-      padding: 8px 68px 8px 12px;
+      padding-block: 8px 8px; padding-inline: 12px 68px;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -112,7 +112,7 @@
         height: 84px;
       }
       .gallery-rich-link-body {
-        padding: 6px 56px 6px 8px;
+        padding-block: 6px 6px; padding-inline: 8px 56px;
         gap: 1px;
       }
       .gallery-rich-link-desc {

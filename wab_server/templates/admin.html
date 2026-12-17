@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block body %} class="wide"{% endblock %}
+{% block content %}
+{% set here = "admin" %}{% include "_nav.html" %}
+<h1>{{ tr("ניהול השרת", "Administration") }}</h1>
+<dl>
+  <dt>{{ tr("מקום בדיסק", "Disk space") }}</dt><dd><bdi>{{ disk.free | size }}</bdi> {{ tr("פנויים מתוך", "free of") }} <bdi>{{ disk.total | size }}</bdi></dd>
+  <dt>{{ tr("חיבור בקוד", "Connecting with a code") }}</dt><dd>{% if tls %}{{ tr("פעיל, פורט", "On, port") }} {{ tls.port }}{% else %}{{ tr("כבוי", "Off") }}{% endif %}</dd>
+  {% if version %}<dt>{{ tr("גרסה", "Version") }}</dt><dd><bdi>{{ version }}</bdi></dd>{% endif %}
+</dl>
+
+<h2>{{ tr("משתמשים", "Users") }}</h2>
+<p class="dim">{{ tr("כאן לא רואים צ'אטים של אחרים. עם זאת, מי שמחזיק את השרת יכול טכנית לגשת לכל מה ששמור בו.", "Other people's chats are not shown here. Still, whoever holds the server can technically reach everything stored on it.") }}</p>
+{% for u in users %}
+<details>
+  <summary><bdi>{{ u.username }}</bdi>{% if u.is_admin %} <span class="tag">{{ tr("מנהל", "Admin") }}</span>{% endif %}{% if u.disabled %} <span class="tag">{{ tr("מושבת", "Disabled") }}</span>{% endif %}{% if u.last_status == "failed" %} <span class="tag error">{{ tr("הגיבוי נכשל", "Backup failed") }}</span>{% endif %}
+    <div class="dim"><bdi>{{ u.used | size }}</bdi>{% if u.quota_bytes %} {{ tr("מתוך", "of") }} <bdi>{{ u.quota_bytes | size }}</bdi>{% endif %} · {% if u.last_success_at %}{{ tr("גובה", "backed up") }} <bdi>{{ u.last_success_at | when }}</bdi>{% else %}{{ tr("עוד לא גובה", "not backed up yet") }}{% endif %}</div></summary>
+  <div>
+  {% set act = "/server/admin/users/" ~ u.id ~ "/" %}
+  <form method="post" action="{{ act }}quota">
+    <label for="q{{ u.id }}">{{ tr("מכסת אחסון ב-GB (ריק = ללא הגבלה)", "Storage limit in GB (empty = no limit)") }}</label>
+    <input id="q{{ u.id }}" name="quota" dir="ltr" inputmode="decimal" value="{% if u.quota_bytes %}{{ "%g" | format(u.quota_bytes / 1073741824) }}{% endif %}">
+    <button class="plain">{{ tr("שמירת המכסה", "Save limit") }}</button>
+  </form>
+  {% if u.id != me %}
+  <form method="post" action="{{ act }}password">
+    <label for="p{{ u.id }}">{{ tr("סיסמה זמנית חדשה, לפחות", "New temporary password, at least") }} {{ min_password }} {{ tr("תווים", "characters") }}</label>
+    <input id="p{{ u.id }}" name="password" type="password" dir="ltr" autocomplete="new-password" minlength="{{ min_password }}" required>
+    <button class="plain">{{ tr("איפוס הסיסמה", "Reset password") }}</button>
+  </form>
+  <form method="post" action="{{ act }}{{ "demote" if u.is_admin else "promote" }}"><button class="plain">{{ tr("ביטול הרשאת מנהל", "Remove admin role") if u.is_admin else tr("הפיכה למנהל", "Make admin") }}</button></form>
+  <form method="post" action="{{ act }}{{ "enable" if u.disabled else "disable" }}"><button class="plain">{{ tr("הפעלה מחדש", "Enable") if u.disabled else tr("השבתה (הארכיון נשמר)", "Disable (keeps the archive)") }}</button></form>
+  {% if u.disabled %}
+  <form method="post" action="{{ act }}delete">
+    <p class="error">{{ tr("המחיקה מוחקת גם את כל הצ'אטים והמדיה של המשתמש בשרת, ואי אפשר לבטל אותה.", "Deleting also erases all of this user's chats and media on the server, and cannot be undone.") }}</p>
+    <label for="d{{ u.id }}">{{ tr("לאישור, מקלידים את שם המשתמש", "To confirm, type the user name") }}</label>
+    <input id="d{{ u.id }}" name="confirm" dir="ltr" autocomplete="off" autocapitalize="none" required>
+    <button class="danger">{{ tr("מחיקה לצמיתות", "Delete permanently") }}</button>
+  </form>
+  {% endif %}
+  {% else %}<p class="dim">{{ tr("זה החשבון שלך. את הסיסמה מחליפים בהגדרות שלך.", "This is your account. Change the password in your settings.") }}</p>{% endif %}
+  </div>
+</details>
+{% endfor %}
+<details>
+  <summary>{{ tr("הוספת משתמש", "Add user") }}</summary>
+  <div><form method="post" action="/server/admin/users">
+    <label for="nu">{{ tr("שם משתמש (באנגלית)", "User name") }}</label>
+    <input id="nu" name="username" dir="ltr" autocomplete="off" autocapitalize="none" maxlength="32" required>
+    <label for="np">{{ tr("סיסמה זמנית, לפחות", "Temporary password, at least") }} {{ min_password }} {{ tr("תווים", "characters") }}</label>
+    <input id="np" name="password" type="password" dir="ltr" autocomplete="new-password" minlength="{{ min_password }}" required>
+    <label class="check"><input type="checkbox" name="admin"> {{ tr("מנהל", "Admin") }}</label>
+    <button>{{ tr("הוספה", "Add") }}</button>
+  </form></div>
+</details>
+
+<h2>{{ tr("הגדרות השרת", "Server settings") }}</h2>
+<form method="post" action="/server/admin/settings">
+  <label for="ad">{{ tr("כתובת השרת לטלפונים", "Server address for phones") }}</label>
+  <input id="ad" name="address" dir="ltr" value="{{ address }}" placeholder="192.168.1.20" autocomplete="off" autocapitalize="none">
+  <p class="dim">{{ tr("נכנסת לקוד החיבור. ריק: הכתובת שבה הדף פתוח.", "Goes into the connection code. Empty: the address this page is open at.") }}</p>
+  <label for="mf">{{ tr("לעצור גיבויים כשנשארים פחות מ- (GB)", "Stop backups when less than this is free (GB)") }}</label>
+  <input id="mf" name="min_free_gb" dir="ltr" inputmode="numeric" value="{{ min_free_gb }}" required>
+  <button>{{ tr("שמירה", "Save") }}</button>
+</form>
+{% endblock %}

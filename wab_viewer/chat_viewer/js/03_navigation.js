@@ -21,10 +21,12 @@
   }
 
   let currentFilter = 'all';
+  let _showLockedChats = false;
 
   document.querySelectorAll('.filter-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       currentFilter = btn.dataset.filter;
+      _showLockedChats = false;
       document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       renderChatList();
@@ -168,6 +170,7 @@
     } else {
       avatar.style.backgroundColor = getAvatarColor(avatarKey);
       avatar.textContent = getInitials(chat.display_name);
+      applyChatAvatar(avatar, chat);
     }
     avatar.setAttribute('aria-hidden', 'true');
     avatarWrap.appendChild(avatar);
@@ -221,6 +224,23 @@
     return el;
   }
 
+  // Chats locked on the phone get their own row above the list, like in WhatsApp. This only tidies the
+  // list: the archive itself has no lock.
+  function _createLockedChatsRow(count) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'locked-chats-row' + (_showLockedChats ? ' open' : '');
+    row.setAttribute('aria-expanded', String(_showLockedChats));
+    row.innerHTML = '<span class="locked-chats-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>'
+      + `<span class="locked-chats-label">${esc(t('sidebar.locked_title'))}</span><span class="locked-chats-count">${count}</span>`;
+    row.addEventListener('click', () => {
+      _showLockedChats = !_showLockedChats;
+      renderChatList();
+      document.querySelector('.locked-chats-row')?.focus({ preventScroll: true });
+    });
+    return row;
+  }
+
   function renderChatList() {
     const list = document.getElementById('chat-list');
     if (currentFilter === 'communities' && typeof renderCommunitiesList === 'function') {
@@ -228,8 +248,13 @@
       return;
     }
     list.innerHTML = '';
-    const activeChats = allChats.filter(c => !c.is_archived)
-      .filter(c => Number(c.group_type) !== 1 && c.is_joined !== false);
+    const listedChats = allChats.filter(c => Number(c.group_type) !== 1 && c.is_joined !== false);
+    const lockedChats = listedChats.filter(c => c.is_locked);
+    const activeChats = listedChats.filter(c => !c.is_archived && !c.is_locked);
+    if (currentFilter === 'all' && lockedChats.length > 0) {
+      list.appendChild(_createLockedChatsRow(lockedChats.length));
+      if (_showLockedChats) lockedChats.forEach(chat => list.appendChild(_createChatListItem(chat, null)));
+    }
     let visible;
     if (currentFilter === 'all') {
       visible = activeChats;
@@ -251,7 +276,7 @@
     list.innerHTML = '';
 
     const archivedChats = allChats.filter(
-      c => Boolean(c.is_archived) && Number(c.group_type) !== 1 && c.is_joined !== false
+      c => Boolean(c.is_archived) && !c.is_locked && Number(c.group_type) !== 1 && c.is_joined !== false
     );
     if (archivedChats.length === 0) {
       list.innerHTML = `<div class="sidebar-tab-placeholder"><span class="placeholder-icon">📦</span><strong>${esc(t('sidebar.archived_title'))}</strong><span>${esc(t('sidebar.archived_empty'))}</span></div>`;
@@ -600,6 +625,8 @@
       const avatarKey = chat.phone_number || chat.id || chat.display_name;
       avatarEl.style.backgroundColor = getAvatarColor(avatarKey);
       avatarEl.textContent = getInitials(chat.display_name);
+      avatarEl.dataset.avatarUrl = '';
+      applyChatAvatar(avatarEl, chat);
     }
 
     const commBadge = document.getElementById('chat-header-community-badge');

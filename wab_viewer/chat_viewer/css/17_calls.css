@@ -166,7 +166,7 @@
   box-shadow: none;
   color: var(--text);
   font-weight: 400;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: background-color 0.15s;
 }
@@ -184,8 +184,8 @@
 .call-item[role="button"].active {
   background: var(--surface2);
   background-color: var(--surface2);
-  border-left: 3px solid var(--accent);
-  padding-left: 11px;
+  border-inline-start: 3px solid var(--accent);
+  padding-inline-start: 11px;
 }
 .call-item-avatar {
   width: 42px;

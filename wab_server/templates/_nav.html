@@ -1,0 +1,7 @@
+<nav>
+  <a href="/">{{ tr("צ'אטים", "Chats") }}</a>
+  <a href="/server/"{% if here == "account" %} aria-current="page"{% endif %}>{{ tr("ההגדרות שלי", "My settings") }}</a>
+  {% if is_admin %}<a href="/server/admin"{% if here == "admin" %} aria-current="page"{% endif %}>{{ tr("ניהול השרת", "Administration") }}</a>{% endif %}
+</nav>
+{% if message %}<p role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}

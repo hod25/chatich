@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block body %} class="wide"{% endblock %}
+{% block content %}
+{% set here = "account" %}{% include "_nav.html" %}
+<h1>{{ tr("שלום,", "Hello,") }} <bdi>{{ username }}</bdi></h1>
+{% set last = summary.last_run %}
+{% if summary.last_success_at %}<p>{{ tr("גובה לאחרונה:", "Last backup:") }} <bdi>{{ summary.last_success_at | when }}</bdi></p>
+{% else %}<p>{{ tr("עוד לא היה גיבוי מוצלח. מתחילים בחיבור הטלפון.", "No successful backup yet. Start by connecting the phone.") }}</p>{% endif %}
+{% if last and last.status == "running" %}<p>{{ tr("גיבוי בעיבוד עכשיו.", "A backup is being processed now.") }}</p>{% endif %}
+{% if last and last.status == "failed" %}
+<p class="error">{% if last.detail == "wrong_key_or_damaged" %}{{ tr("הגיבוי האחרון לא נפתח: המפתח לא מתאים או שהקובץ פגום.", "The last backup could not be opened: wrong key or damaged file.") }}{% else %}{{ tr("עיבוד הגיבוי האחרון נכשל.", "Processing the last backup failed.") }}{% endif %} {{ tr("הארכיון הקודם נשמר.", "The previous archive was kept.") }}</p>
+{% endif %}
+<p class="dim">{{ tr("התקבלו מהטלפון", "Received from the phone:") }} <bdi>{{ used | size }}</bdi>{% if quota %} {{ tr("מתוך", "of") }} <bdi>{{ quota | size }}</bdi>{% endif %}</p>
+{% if quota %}<progress max="{{ quota }}" value="{{ [used, quota] | min }}" aria-label="{{ tr("שימוש במכסה", "Storage used") }}"></progress>{% endif %}
+
+<h2>{{ tr("מכשירים מחוברים", "Connected devices") }}</h2>
+{% macro device(d) %}<li><div><bdi>{{ d.name or (tr("טלפון", "Phone") if d.phone else tr("דפדפן", "Browser")) }}</bdi>{% if d.here %} <span class="tag">{{ tr("המכשיר הזה", "This device") }}</span>{% endif %}
+  <div class="dim">{{ tr("אפליקציה", "App") if d.phone else tr("דפדפן", "Browser") }} · {{ tr("בשימוש לאחרונה", "last used") }} <bdi>{{ d.used | when }}</bdi></div></div>
+  {% if not d.here %}<form method="post" action="/server/devices/{{ d.id }}/disconnect"><button class="plain">{{ tr("ניתוק", "Disconnect") }}</button></form>{% endif %}</li>{% endmacro %}
+<ul>
+{% for d in devices[:5] %}{{ device(d) }}
+{% endfor %}</ul>
+{% if devices | length > 5 %}<details><summary>{{ tr("עוד מכשירים", "More devices") }} ({{ devices | length - 5 }})</summary><div><ul>
+{% for d in devices[5:] %}{{ device(d) }}
+{% endfor %}</ul></div></details>{% endif %}
+<form method="post" action="/server/pair"><button>{{ tr("חיבור טלפון", "Connect a phone") }}</button></form>
+
+<h2>{{ tr("מפתח הגיבוי", "Backup key") }}</h2>
+<p class="dim">{% if has_key %}{{ tr("שמור מפתח בשרת. הזנה של מפתח חדש תחליף אותו.", "A key is saved on the server. Entering a new one replaces it.") }}{% else %}{{ tr("64 תווים, מהגדרות הגיבוי המוצפן ב-WhatsApp. בלעדיו אי אפשר לפתוח את הגיבוי. אפשר להזין אותו גם באפליקציה.", "64 characters, from WhatsApp's encrypted backup settings. The backup cannot be opened without it. You can also enter it in the app.") }}{% endif %}</p>
+{% if shown_key %}
+<p>{{ tr("זה המפתח. WhatsApp תבקש אותו בשחזור. כדאי לשמור עותק גם מחוץ לשרת, למשל במנהל סיסמאות.", "This is the key. WhatsApp asks for it when restoring. Keep a copy outside the server too, such as in a password manager.") }}</p>
+<p class="key" dir="ltr">{% for i in range(0, 64, 4) %}<span>{{ shown_key[i:i + 4] }}</span>{% endfor %}</p>
+<button type="button" class="plain" id="copy" data-key="{{ shown_key }}" data-done="{{ tr("הועתק", "Copied") }}" autofocus>{{ tr("העתקת המפתח", "Copy the key") }}</button>
+<script>
+document.getElementById("copy").onclick = function () {
+  // Not navigator.clipboard: browsers offer it only over HTTPS, and many home servers use plain HTTP.
+  const field = document.createElement("textarea");
+  field.value = this.dataset.key;
+  this.after(field);
+  field.select();
+  if (document.execCommand("copy")) this.textContent = this.dataset.done;
+  field.remove();
+};
+</script>
+{% elif has_key %}
+<details><summary>{{ tr("הצגת המפתח", "Show the key") }}</summary><div><form method="post" action="/server/key/show">
+  <label for="kp">{{ tr("הסיסמה שלך", "Your password") }}</label>
+  <input id="kp" name="password" type="password" dir="ltr" autocomplete="current-password" required>
+  <button class="plain">{{ tr("הצגה", "Show") }}</button>
+</form></div></details>
+{% endif %}
+<form method="post" action="/server/key">
+  <label for="k">{{ tr("מפתח", "Key") }}</label>
+  <input id="k" name="key" type="password" dir="ltr" autocomplete="off" required>
+  <button>{{ tr("שמירת המפתח", "Save key") }}</button>
+</form>
+
+{% if runs %}
+<h2>{{ tr("גיבויים אחרונים", "Recent backups") }}</h2>
+<ul>
+{% for r in runs %}<li><div><bdi>{{ r.started_at | when }}</bdi></div><span{% if r.status == "failed" %} class="error"{% endif %}>{{ {"ok": tr("הצליח", "Succeeded"), "failed": tr("נכשל", "Failed"), "running": tr("בעיבוד", "Processing")}[r.status] }}</span></li>
+{% endfor %}
+</ul>
+{% endif %}
+
+<h2>{{ tr("החלפת סיסמה", "Change password") }}</h2>
+<p class="dim">{{ tr("הטלפון ושאר הדפדפנים יתנתקו, וצריך להיכנס בהם מחדש.", "The phone and other browsers are signed out and need to sign in again.") }}</p>
+<form method="post" action="/server/password">
+  <label for="cp">{{ tr("הסיסמה הנוכחית", "Current password") }}</label>
+  <input id="cp" name="current" type="password" dir="ltr" autocomplete="current-password" required>
+  <label for="wp">{{ tr("סיסמה חדשה, לפחות", "New password, at least") }} {{ min_password }} {{ tr("תווים", "characters") }}</label>
+  <input id="wp" name="password" type="password" dir="ltr" autocomplete="new-password" minlength="{{ min_password }}" required>
+  <button>{{ tr("החלפה", "Change") }}</button>
+</form>
+<form method="post" action="/server/logout"><button class="plain">{{ tr("יציאה", "Sign out") }}</button></form>
+{% endblock %}

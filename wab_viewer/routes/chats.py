@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, Response, jsonify, request
 
 from ..context import get_viewer_context
 from ..queries.chats import (
@@ -11,6 +11,7 @@ from ..queries.chats import (
     get_common_groups,
     list_chats,
 )
+from ..queries.chats.avatars import get_chat_avatar
 
 bp = Blueprint("chats", __name__)
 
@@ -20,6 +21,18 @@ def api_chats():
     """Return all chats with previews, metadata, and community enrichment."""
     ctx = get_viewer_context()
     return jsonify(list_chats(ctx))
+
+
+@bp.route("/api/chat-avatar")
+def api_chat_avatar():
+    """Return the picture of one chat (404 if the archive has none)."""
+    data = get_chat_avatar(
+        get_viewer_context(), request.args.get("chat_id", ""), request.args.get("chat_type", "")
+    )
+    if not data:
+        return Response(status=404)
+    mimetype = "image/png" if data.startswith(b"\x89PNG") else "image/jpeg"
+    return Response(data, mimetype=mimetype, headers={"Cache-Control": "private, max-age=3600"})
 
 
 @bp.route("/api/chat-info")

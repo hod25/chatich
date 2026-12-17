@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import re
 import sqlite3
@@ -86,7 +88,7 @@ VALID_PREF_VALUES = {
     "chat_bg": {"solid", "doodles", "tinted", "geometric", "botanical"},
     "date_format": {"DD/MM/YYYY", "MM/DD/YYYY", "YYYY/MM/DD"},
     "font_size": {"small", "medium", "large"},
-    "language": {"auto", "en", "de", "fr", "it", "es"},
+    "language": {"auto", "en", "de", "fr", "it", "es", "he"},
     "stats_palette": {"default", "blue_orange", "teal_magenta", "violet_gold", "high_contrast"},
 }
 
@@ -448,6 +450,70 @@ def _save_source_stamp(cache_conn: sqlite3.Connection, source_path: str):
         (str(int(time.time())),),
     )
     cache_conn.commit()
+
+
+def dump_temp_tables(conn: sqlite3.Connection) -> list[tuple[str, str, list[tuple]]]:
+    """Return the name, SQL and rows of every temporary table, for `load_temp_tables`."""
+    tables = conn.execute(
+        "SELECT name, sql FROM sqlite_temp_master WHERE type = 'table' ORDER BY rowid"
+    ).fetchall()
+    return [
+        (name, sql, [tuple(r) for r in conn.execute(f'SELECT * FROM temp."{name}"')])
+        for name, sql in tables
+    ]
+
+
+def load_temp_tables(conn: sqlite3.Connection, tables: list[tuple[str, str, list[tuple]]]) -> None:
+    """Recreate in this connection the temporary tables of another one."""
+    for name, sql, rows in tables:
+        conn.execute(sql.replace("CREATE TABLE", "CREATE TEMP TABLE", 1))
+        if rows:
+            marks = ",".join("?" * len(rows[0]))
+            conn.executemany(f'INSERT INTO temp."{name}" VALUES ({marks})', rows)
+    conn.commit()
+
+
+def lookup_stamp(source_path: str | None, conn: sqlite3.Connection) -> str:
+    """Identify what the lookup tables are made from: the source DB and the archive's contacts."""
+    st = os.stat(str(source_path))
+    digest = hashlib.sha256(f"1:{st.st_mtime_ns}:{st.st_size}".encode())
+    try:
+        for row in conn.execute(
+            "SELECT number, folder, display_name FROM arch.contacts ORDER BY number"
+        ):
+            digest.update(repr(tuple(row)).encode("utf-8", "surrogatepass"))
+    except sqlite3.OperationalError:
+        pass
+    return digest.hexdigest()
+
+
+def read_lookup(
+    cache_conn: sqlite3.Connection, stamp: str
+) -> list[tuple[str, str, list[tuple]]] | None:
+    """Return the stored lookup tables, or None when there are none for this backup."""
+    try:
+        row = cache_conn.execute(
+            "SELECT payload FROM lookup_cache WHERE stamp = ?", (stamp,)
+        ).fetchone()
+        return row and [(n, sql, [tuple(r) for r in rows]) for n, sql, rows in json.loads(row[0])]
+    except (sqlite3.Error, ValueError):
+        return None
+
+
+def write_lookup(
+    cache_conn: sqlite3.Connection, stamp: str, tables: list[tuple[str, str, list[tuple]]]
+) -> None:
+    """Keep the lookup tables for the next start, in place of those of earlier backups."""
+    try:
+        payload = json.dumps(tables)
+        with cache_conn:
+            cache_conn.execute(
+                "CREATE TABLE IF NOT EXISTS lookup_cache (stamp TEXT PRIMARY KEY, payload TEXT)"
+            )
+            cache_conn.execute("DELETE FROM lookup_cache")
+            cache_conn.execute("INSERT INTO lookup_cache VALUES (?, ?)", (stamp, payload))
+    except (sqlite3.Error, TypeError, ValueError):
+        pass  # only a shortcut; the next start works them out again
 
 
 def _ensure_jid_map_resolved(

@@ -93,6 +93,8 @@
       const avatarKey = currentChat.phone_number || currentChat.id || currentChat.display_name;
       avatar.style.backgroundColor = getAvatarColor(avatarKey);
       avatar.textContent = getInitials(currentChat.display_name);
+      avatar.dataset.avatarUrl = '';
+      applyChatAvatar(avatar, currentChat);
     }
     if (title) {
       title.textContent = currentChat.display_name || '';

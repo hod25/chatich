@@ -116,10 +116,8 @@ def test_missing_android_table():
     assert "The Android WhatsApp database does not match" in res.banner
     assert "WhatsApp Android schema validation failed" in res.summary
     assert "pip install --upgrade whatsapp-backup-tools" in res.banner
-    assert "https://github.com/auanasgheps/whatsapp-backup-tools/issues/new" in res.banner
-    assert res.issue_url.startswith(
-        "https://github.com/auanasgheps/whatsapp-backup-tools/issues/new"
-    )
+    assert "https://github.com/hod25/chatich/issues/new" in res.banner
+    assert res.issue_url.startswith("https://github.com/hod25/chatich/issues/new")
 
 
 def test_missing_android_column():
@@ -199,7 +197,7 @@ def test_github_issue_url_generation():
         "PRAGMA user_version=5; SQLite=3.45.0",
         "0.70",
     )
-    assert url.startswith("https://github.com/auanasgheps/whatsapp-backup-tools/issues/new?")
+    assert url.startswith("https://github.com/hod25/chatich/issues/new?")
     parsed = urllib.parse.urlparse(url)
     qs = urllib.parse.parse_qs(parsed.query)
 

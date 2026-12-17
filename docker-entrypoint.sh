@@ -18,6 +18,10 @@ if [ "$(id -u)" -eq 0 ] && [ "${_WAB_PRIV_DROPPED:-0}" != "1" ]; then
             exit 1
             ;;
     esac
+    # Docker creates a missing data folder as root; hand it to the user the server runs as.
+    if [ "${1:-}" = "wab-server" ] && [ -d /data ] && [ "$(stat -c %u /data)" = "0" ] && [ "$puid" != "0" ]; then
+        chown "$puid:$pgid" /data
+    fi
     export _WAB_PRIV_DROPPED=1
     exec setpriv --reuid="$puid" --regid="$pgid" --clear-groups "$0" "$@"
 fi

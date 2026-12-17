@@ -164,7 +164,7 @@
 }
 
 .contacts-row.is-subrow {
-  padding: 10px 16px 10px 58px;
+  padding-block: 10px 10px; padding-inline: 58px 16px;
   border-top: 1px dashed var(--border);
   background: var(--surface);
 }
@@ -426,7 +426,7 @@
   font-weight: 500;
   line-height: 1.4;
   padding: 6px 12px;
-  margin: 0 10px 0 0;
+  margin-block: 0 0; margin-inline: 0 10px;
   cursor: pointer;
 }
 
@@ -446,7 +446,7 @@
 
 @media (max-width: 640px) {
   .contacts-row.is-subrow {
-    padding-left: 24px;
+    padding-inline-start: 24px;
   }
   .contacts-search-input {
     width: 100%;
@@ -473,7 +473,7 @@
   box-shadow: none;
   color: inherit;
   font-weight: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   border-radius: 8px;
   transition: opacity 0.15s;

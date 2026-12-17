@@ -173,7 +173,7 @@
           <div class="contacts-meta">
             ${nameLineHtml}
             <div class="contacts-subline">
-              <span>${esc(friendly)}</span> • <span>${esc(t('contacts.msgs_files', { msgs: c.message_count, files: c.archived_media_count }))}</span>
+              <span>${esc(isolateLtr(friendly))}</span> • <span>${esc(t('contacts.msgs_files', { msgs: c.message_count, files: c.archived_media_count }))}</span>
               ${isSubRow && c.is_user_locked ? `<span class="contacts-badge is-locked">${esc(t('contacts.locked_badge'))}</span>` : ''}
             </div>
             <div class="contacts-folder">${esc(folderLabel)}</div>
@@ -469,8 +469,8 @@
         const colWarn = p.collision ? `<div class="contacts-error-box">${esc(t('contacts.collision_error'))}</div>` : '';
         return `
           <div class="contacts-diff-box">
-            <div><strong>${esc(oldName)}</strong> → <strong>${esc(p.new_display_name)}</strong> (${esc(formatPhoneNumber(p.number))})</div>
-            <div class="contacts-folder">${esc(oldFld)} → ${esc(newFld)}</div>
+            <div><strong>${esc(oldName)}</strong> ${forwardArrow()} <strong>${esc(p.new_display_name)}</strong> (${esc(isolateLtr(formatPhoneNumber(p.number)))})</div>
+            <div class="contacts-folder"><bdi>${esc(oldFld)}</bdi> ${forwardArrow()} <bdi>${esc(newFld)}</bdi></div>
             ${p.affected_archive_copies ? `<div class="contacts-subline">${esc(t('contacts.affected_files', { count: p.affected_archive_copies }))}</div>` : ''}
             ${colWarn}
           </div>`;
@@ -595,13 +595,13 @@
         <label class="contacts-diff-box" style="cursor:pointer;">
           <div style="display:flex;align-items:center;gap:8px;">
             <input type="checkbox" class="contacts-imp-chk" data-num="${esc(m.number)}" data-name="${esc(m.proposed_name)}" checked />
-            <span><strong>${esc(formatPhoneNumber(m.number))}</strong> → <strong>${esc(m.proposed_name)}</strong></span>
+            <span><strong>${esc(isolateLtr(formatPhoneNumber(m.number)))}</strong> ${forwardArrow()} <strong>${esc(m.proposed_name)}</strong></span>
           </div>
         </label>`).join('');
 
       const conflictHtml = (data.conflicts || []).map(cf => `
         <div class="contacts-warn-box">
-          <div style="font-weight:600;margin-bottom:4px;">${esc(t('contacts.conflict_title', { number: formatPhoneNumber(cf.number) }))}</div>
+          <div style="font-weight:600;margin-bottom:4px;">${esc(t('contacts.conflict_title', { number: isolateLtr(formatPhoneNumber(cf.number)) }))}</div>
           <div style="display:flex;flex-wrap:wrap;gap:10px;">
             ${(cf.candidate_names || []).map(nm => `
               <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
@@ -617,7 +617,7 @@
         <label class="contacts-diff-box" style="cursor:pointer;">
           <div style="display:flex;align-items:center;gap:8px;">
             <input type="checkbox" class="contacts-imp-chk" data-num="${esc(m.number)}" data-name="${esc(m.proposed_name)}" />
-            <span><strong>${esc(m.current_name)}</strong> → <strong>${esc(m.proposed_name)}</strong> (${esc(formatPhoneNumber(m.number))})</span>
+            <span><strong>${esc(m.current_name)}</strong> ${forwardArrow()} <strong>${esc(m.proposed_name)}</strong> (${esc(isolateLtr(formatPhoneNumber(m.number)))})</span>
           </div>
         </label>`).join('');
 

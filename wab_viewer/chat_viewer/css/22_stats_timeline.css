@@ -86,7 +86,7 @@
 
 .stats-tl-right select.stats-select {
   height: 28px;
-  padding: 0 28px 0 10px;
+  padding-block: 0 0; padding-inline: 10px 28px;
   font-size: 12px;
   line-height: 1;
   margin: 0;
@@ -164,7 +164,7 @@
   font-style: normal;
   line-height: 1.4;
   white-space: normal;
-  text-align: left;
+  text-align: start;
   z-index: 40;
   opacity: 0;
   visibility: hidden;
@@ -179,13 +179,13 @@
 }
 
 .stats-info-wrap[data-tip-align="left"] .stats-info-tooltip {
-  left: 0;
+  inset-inline-start: 0;
   transform: none;
 }
 
 .stats-info-wrap[data-tip-align="right"] .stats-info-tooltip {
-  left: auto;
-  right: 0;
+  inset-inline-start: auto;
+  inset-inline-end: 0;
   transform: none;
 }
 

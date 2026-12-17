@@ -1,0 +1,83 @@
+/* ---- bidirectional text & right-to-left layout ----
+   Layout rules in the other modules use logical properties, so <html dir="rtl"> mirrors them.
+   This module holds what logical properties cannot express. */
+
+:root { --ui-start: left; }
+[dir="rtl"] { --ui-start: right; }
+
+/* Message bodies: every paragraph takes its direction from its own first strong character,
+   whatever the interface language is, so punctuation and mixed-language text stay in order. */
+.msg-text,
+.msg-caption,
+.msg-quote-text,
+.msg-text li,
+.msg-caption li,
+.msg-text blockquote,
+.msg-caption blockquote,
+.msg-poll-question,
+.msg-poll-option-title,
+.chat-info-about-text,
+.starred-card-snippet {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+
+/* Single-line labels: same per-text direction, but aligned with the interface. */
+.chat-name,
+.chat-meta,
+.chat-header-subtitle,
+#chat-title,
+.msg-sender,
+.msg-quote-sender,
+.doc-link span:last-child,
+.sr-chat,
+.sr-text,
+#pinned-banner-author,
+#pinned-banner-snippet,
+.chat-info-value,
+.chat-info-copy-wrap > span,
+.chat-info-member-name,
+.chat-info-common-name {
+  unicode-bidi: plaintext;
+  text-align: var(--ui-start);
+}
+
+/* Time axes, media scrubbers and the lightbox run left to right in every language. */
+[dir="rtl"] .voice-main-row,
+[dir="rtl"] .stats-vchart,
+[dir="rtl"] .stats-heatmap-grid,
+[dir="rtl"] .stats-hm-axis,
+[dir="rtl"] #img-lightbox {
+  direction: ltr;
+}
+
+[dir="rtl"] .chat-info-phone { direction: ltr; }
+
+[dir="rtl"] #scroll-to-bottom {
+  right: auto;
+  left: 18px;
+}
+
+/* Directional icons */
+[dir="rtl"] .pane-back-btn svg,
+[dir="rtl"] .stats-chat-back-btn svg,
+[dir="rtl"] .archive-year:not(.open) .archive-year-chevron,
+[dir="rtl"] .community-tree-header:not(.is-expanded) .community-tree-chevron {
+  transform: scaleX(-1);
+}
+[dir="rtl"] .archive-year-chevron { display: inline-block; }
+
+[dir="rtl"] #chat-header-info:hover .chat-header-arrow,
+[dir="rtl"] .starred-card:hover .starred-card-chevron {
+  transform: translateX(-2px);
+}
+
+/* Drawers and the phone pane slide in from the left */
+[dir="rtl"] .chat-drawer:not(.open) { transform: translateX(-100%); }
+@media (max-width: 600px) {
+  [dir="rtl"] body:not(.pane-open) #chat-pane { transform: translateX(-100%); }
+}
+
+/* Select arrows */
+[dir="rtl"] .settings-section .pref-select { background-position: center left 12px; }
+[dir="rtl"] .stats-select { background-position: center left 8px; }

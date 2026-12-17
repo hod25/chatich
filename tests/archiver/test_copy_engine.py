@@ -2118,3 +2118,32 @@ class TestDuplicateAndSkippedBreakdown:
         assert stats["missing"] == 0
         assert missing_rows == []
         assert new_file.read_bytes() == b"archived-bytes"
+
+
+def test_shared_file_is_skipped_without_reading_it(tmp_path, monkeypatch):
+    """A source that is a hard link to its archived copy needs no hashing on later runs."""
+    src, out = tmp_path / "src.jpg", tmp_path / "out"
+    out.mkdir()
+    src.write_bytes(b"picture")
+    conn = arc.open_archive_db(str(out))
+    log = logging.getLogger("test")
+
+    def run():
+        return wa._copy_or_skip(
+            str(src), str(out / "a.jpg"), str(out), "Media/src.jpg", 1000, str(out), False,
+            log, conn.cursor(), False, {},
+        )  # fmt: skip
+
+    assert tuple(run()) == (1, 0, 0)
+    src.unlink()
+    os.link(out / "a.jpg", src)
+    with monkeypatch.context() as m:
+        m.setattr(wa, "file_md5", MagicMock(side_effect=AssertionError("the file was read")))
+        assert tuple(run()) == (0, 1, 0)
+
+    # A new version from the phone is a file of its own and must be archived beside the old one.
+    src.unlink()
+    src.write_bytes(b"changed")
+    assert tuple(run()) == (1, 0, 0)
+    assert (out / "a.jpg").read_bytes() == b"picture"
+    conn.close()

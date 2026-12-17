@@ -12,7 +12,7 @@
       background: var(--surface);
       border: none;
       color: var(--text);
-      text-align: left;
+      text-align: start;
       cursor: pointer;
       transition: background 0.15s;
     }
@@ -67,7 +67,7 @@
     }
 
     .community-section-label {
-      padding: 8px 14px 4px 28px;
+      padding-block: 8px 4px; padding-inline: 28px 14px;
       font-size: 11px;
       font-weight: 600;
       color: var(--text-muted);
@@ -77,7 +77,7 @@
     }
 
     .chat-item.community-nested-item {
-      padding-left: 28px;
+      padding-inline-start: 28px;
       border-bottom: 1px solid var(--border);
     }
 
@@ -86,7 +86,7 @@
     }
 
     .chat-item.community-nested-item.active {
-      padding-left: 25px;
+      padding-inline-start: 25px;
     }
 
     .chat-item.community-nested-item.is-unjoined {
@@ -117,7 +117,7 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      margin-left: 6px;
+      margin-inline-start: 6px;
       padding: 1px 6px;
       border-radius: 999px;
       font-size: 10.5px;
@@ -133,7 +133,7 @@
       display: inline-flex;
       align-items: center;
       padding: 1px 6px;
-      margin-left: 6px;
+      margin-inline-start: 6px;
       border-radius: 999px;
       font-size: 10.5px;
       font-weight: 500;
@@ -156,7 +156,7 @@
       font: inherit;
       color: var(--text-muted);
       cursor: pointer;
-      text-align: left;
+      text-align: start;
       max-width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -183,7 +183,7 @@
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      text-align: left;
+      text-align: start;
     }
 
     .chat-info-community-header:hover {

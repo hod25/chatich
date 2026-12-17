@@ -199,7 +199,7 @@ def build_github_issue_url(
     tool_version: str,
 ) -> str:
     """Build a pre-filled GitHub issue URL with diagnostic context and no private data."""
-    base_url = "https://github.com/auanasgheps/whatsapp-backup-tools/issues/new"
+    base_url = "https://github.com/hod25/chatich/issues/new"
     platform_name = format_platform_name(platform)
 
     title = f"[Schema Incompatibility] WhatsApp {platform_name} schema change detected"
@@ -248,7 +248,7 @@ def build_legacy_github_issue_url(
     tool_version: str,
 ) -> str:
     """Build a pre-filled GitHub issue URL for legacy database feature requests."""
-    base_url = "https://github.com/auanasgheps/whatsapp-backup-tools/issues/new"
+    base_url = "https://github.com/hod25/chatich/issues/new"
     platform_name = format_platform_name(platform)
     title = f"[Feature Request / Legacy Schema] Support for older legacy WhatsApp {platform_name} database format"
 

@@ -83,7 +83,7 @@ If you have a large archive and prefer to keep heavy media folders (`Contacts/` 
 
 ### 🖥️ WhatsApp Web Experience & Navigation
 - **Authentic WhatsApp Web UI**: Fast, responsive layout with dark and light themes, 5 customizable chat background presets (`Tinted`, `Doodles`, `Geometric`, `Botanical`, `Solid`), contact avatars with cleaned initials, customizable display scale, and regional date formats.
-- **Multi-Language Interface**: Available in English, German, French, Italian, and Spanish. Automatically detects your browser language (`Auto`) or can be switched anytime in **Settings**.
+- **Multi-Language Interface**: Available in English, German, French, Italian, Spanish, and Hebrew (right-to-left layout). Automatically detects your browser language (`Auto`) or can be switched anytime in **Settings**.
 - **Dedicated Navigation Tabs & Filters**: Browse **Chats**, **Communities** (expandable tree nesting Announcement groups, joined sub-groups, and unjoined sub-groups), **Call History**, **Starred Bookmarks**, and **Archived Chats**, with **Unread** / **Groups** filter pills and pinned chat indicators.
 - **Two-Level Phone Layout**: On narrow screens ($\le 600\text{px}$), the chat list and detail conversation open as two responsive levels like the WhatsApp mobile app, with header back navigation and support for native swipe gestures.
 - **Chat Header Overflow Menu**: A clean 3-dot dropdown menu in the conversation header tucks away secondary actions (Media Gallery, Starred Messages drawer, Chat Info, Chat Statistics), keeping the chat bar uncluttered.

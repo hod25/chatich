@@ -28,7 +28,7 @@
       --call-out-bg: rgba(255, 255, 255, 0.14);
       --call-pres-bg: rgba(234, 179, 8, 0.18);
       --sidebar-scale: 1;
-      --sidebar-w: calc(clamp(300px, 24vw, 460px) * var(--sidebar-scale));
+      --sidebar-w: calc(clamp(340px, 34vw, 600px) * var(--sidebar-scale));
       --font-size: 15px;
       --media-w-land: 320px;
       --media-w-port: 260px;

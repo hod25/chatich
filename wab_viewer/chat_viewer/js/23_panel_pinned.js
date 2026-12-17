@@ -27,16 +27,16 @@
     const mt = (m.media_type || '').toLowerCase();
     if (mt) {
       if (mt === 'photo' || mt === 'image') {
-        return preview ? `📷 Photo • ${preview}` : '📷 Photo';
+        return preview ? `📷 ${t('media.photo')} • ${preview}` : `📷 ${t('media.photo')}`;
       }
       if (mt === 'video') {
         const durStr = m.duration > 0 ? ` (${fmtDuration(m.duration)})` : '';
         const cap = preview ? ` • ${preview}` : '';
-        return `📹 Video${durStr}${cap}`;
+        return `📹 ${t('media.video')}${durStr}${cap}`;
       }
       if (mt === 'audio') {
         const durStr = m.duration > 0 ? ` (${fmtDuration(m.duration)})` : '';
-        return `🎤 Voice message${durStr}`;
+        return `🎤 ${t('media.voice_message')}${durStr}`;
       }
       if (mt === 'document') {
         const rawFname = m.file_name || '';
@@ -134,8 +134,8 @@
         if (meta) {
           const pinIcon = document.createElement('span');
           pinIcon.className = 'msg-meta-icon msg-pinned-icon';
-          pinIcon.title = 'Pinned message';
-          pinIcon.setAttribute('aria-label', 'Pinned message');
+          pinIcon.title = t('msg.pinned_icon');
+          pinIcon.setAttribute('aria-label', t('msg.pinned_icon'));
           pinIcon.innerHTML = '<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><path d="M4.5 1.5A.5.5 0 0 1 5 1h6a.5.5 0 0 1 .5.5v2.879a2.5 2.5 0 0 0 .732 1.768l1.06 1.06A1.5 1.5 0 0 1 13 8.268V9a.5.5 0 0 1-.5.5H9v5.5a.5.5 0 0 1-1 0V9.5H3.5A.5.5 0 0 1 3 9v-.732a1.5 1.5 0 0 1 .707-1.27l1.061-1.06A2.5 2.5 0 0 0 5.5 4.379V1.5z"/></svg>';
           meta.insertBefore(pinIcon, meta.firstChild);
         }
@@ -157,8 +157,8 @@
     const snippetEl = document.getElementById('pinned-banner-snippet');
     if (authorEl) {
       const pinLabel = _chatPins.length > 1
-        ? `Pinned Message (${_currentPinIndex + 1} of ${_chatPins.length})`
-        : 'Pinned';
+        ? `${t('pinned.banner_aria')} (${t('pinned.counter', { current: _currentPinIndex + 1, total: _chatPins.length })})`
+        : t('pinned.label');
       const cleanAuthor = _isUnreadableToken(pin.sender_name) ? '' : localizeSender(pin.sender_name || '');
       authorEl.textContent = cleanAuthor ? `${pinLabel} • ${cleanAuthor}:` : `${pinLabel}:`;
     }

@@ -185,7 +185,7 @@
     .msg-live-badge {
       position: absolute;
       top: 8px;
-      left: 8px;
+      inset-inline-start: 8px;
       display: inline-flex;
       align-items: center;
       gap: 4px;
@@ -231,7 +231,7 @@
     .lb-live-btn {
       position: absolute;
       top: 14px;
-      left: 14px;
+      inset-inline-start: 14px;
       display: inline-flex;
       align-items: center;
       gap: 5px;

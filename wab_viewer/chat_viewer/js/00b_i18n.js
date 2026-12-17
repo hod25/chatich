@@ -1,6 +1,7 @@
 // ---- i18n ----------------------------------------------------------------
 
-  const SUPPORTED_LANGS = ['en', 'de', 'fr', 'it', 'es'];
+  const SUPPORTED_LANGS = ['en', 'de', 'fr', 'it', 'es', 'he'];
+  const RTL_LANGS = ['he'];
   let _activeLang = (typeof window.INITIAL_LOCALE === 'string' && SUPPORTED_LANGS.includes(window.INITIAL_LOCALE))
     ? window.INITIAL_LOCALE
     : 'en';
@@ -34,6 +35,24 @@
     return 'en';
   }
 
+  function _applyDocumentLanguage(lang) {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = RTL_LANGS.includes(lang) ? 'rtl' : 'ltr';
+  }
+
+  function isRtl() {
+    return RTL_LANGS.includes(_activeLang);
+  }
+
+  // Keep phone numbers and similar tokens left to right inside right-to-left text (display only).
+  function isolateLtr(text) {
+    return text && isRtl() ? '\u2066' + text + '\u2069' : text;
+  }
+
+  function forwardArrow() {
+    return isRtl() ? '←' : '→';
+  }
+
   async function ensureLocaleLoaded(langCode) {
     const target = SUPPORTED_LANGS.includes(langCode) ? langCode : 'en';
     if (_activeLang === target && Object.keys(_localeData).length > 0) {
@@ -44,13 +63,13 @@
       if (res.ok) {
         _localeData = await res.json();
         _activeLang = target;
-        document.documentElement.lang = target;
+        _applyDocumentLanguage(target);
         return;
       }
     } catch (_) {}
     _activeLang = 'en';
     _localeData = _enFallbackData;
-    document.documentElement.lang = 'en';
+    _applyDocumentLanguage('en');
   }
 
   function _lookupKey(obj, key) {

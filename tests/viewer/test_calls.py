@@ -832,8 +832,8 @@ class TestInChatCallBubblesAndUI:
             js = client.get("/static/app.js").get_data(as_text=True)
 
         assert "--sidebar-scale:" in css
-        assert "clamp(300px, 24vw, 460px)" in css
-        assert "max-width: 42vw;" in css
+        assert "clamp(340px, 34vw, 600px)" in css
+        assert "max-width: 45vw;" in css
         assert ".call-item-row-1" in css
         assert ".call-item-row-2" in css
         assert ".msg-bubble.call-event" in css

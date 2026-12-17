@@ -1,0 +1,25 @@
+# The server that the Chatich app sends its backups to. Start it, open port 5080 in a browser
+# and create the first user there.
+# Phones connect by scanning a code, over port 5443, which is encrypted.
+services:
+  chatich-server:
+    image: ghcr.io/hod25/chatich:latest
+    container_name: chatich-server
+    init: true
+    command: ["wab-server", "run", "/data", "--host", "0.0.0.0", "--port", "5080", "--https-port", "5443", "--public-https-port", "${SERVER_HTTPS_PORT:-5443}"]
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Etc/UTC}
+    ports:
+      - "${SERVER_HOST_PORT:-5080}:5080"
+      - "${SERVER_HTTPS_PORT:-5443}:5443"
+    volumes:
+      - "${SERVER_DATA:-chatich-data}:/data"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:5080/server/login', timeout=5)"]
+      interval: 60s
+    restart: unless-stopped
+
+volumes:
+  chatich-data:

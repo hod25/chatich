@@ -66,6 +66,7 @@
     "loading_chats": "Cargando chats…",
     "no_matches": "Sin coincidencias",
     "no_archived_match": "Ningún chat archivado coincide con «{query}».",
+    "locked_title": "Chats bloqueados",
     "archived_title": "Chats archivados",
     "archived_empty": "No hay chats archivados en esta copia.",
     "preserved_badge_title": "Conservado de la copia • Chat eliminado en el dispositivo",

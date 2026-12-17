@@ -585,7 +585,7 @@ class TestPollSupport:
         """Verify media dimensions and thumbnail streaming for Android missing media."""
         arch_conn = sqlite3.connect(tmp_path / ".wa_media_archiver.db")
         arch_conn.execute("CREATE TABLE archive_copies (original_path TEXT, archive_path TEXT)")
-        arch_conn.execute("CREATE TABLE contacts (number TEXT, display_name TEXT)")
+        arch_conn.execute("CREATE TABLE contacts (number TEXT, display_name TEXT, folder TEXT)")
         arch_conn.commit()
 
         wa_conn = sqlite3.connect(tmp_path / "msgstore.db")
@@ -699,7 +699,7 @@ class TestPollSupport:
         """Verify media dimensions and thumbnail streaming for iOS missing media."""
         arch_conn = sqlite3.connect(tmp_path / ".wa_media_archiver.db")
         arch_conn.execute("CREATE TABLE archive_copies (original_path TEXT, archive_path TEXT)")
-        arch_conn.execute("CREATE TABLE contacts (number TEXT, display_name TEXT)")
+        arch_conn.execute("CREATE TABLE contacts (number TEXT, display_name TEXT, folder TEXT)")
         arch_conn.commit()
 
         # Create a fake thumbnail file on disk for iOS thumb path
@@ -811,7 +811,7 @@ class TestPollSupport:
         """Verify quoted media thumbnails are linked to original missing media messages."""
         arch_conn = sqlite3.connect(tmp_path / ".wa_media_archiver.db")
         arch_conn.execute("CREATE TABLE archive_copies (original_path TEXT, archive_path TEXT)")
-        arch_conn.execute("CREATE TABLE contacts (number TEXT, display_name TEXT)")
+        arch_conn.execute("CREATE TABLE contacts (number TEXT, display_name TEXT, folder TEXT)")
         arch_conn.commit()
 
         wa_conn = sqlite3.connect(tmp_path / "msgstore.db")
@@ -905,7 +905,7 @@ class TestPollSupport:
         """Verify iOS missing media falls back to embedded JPEG in ZWAMEDIAITEM.ZMETADATA."""
         arch_conn = sqlite3.connect(tmp_path / ".wa_media_archiver.db")
         arch_conn.execute("CREATE TABLE archive_copies (original_path TEXT, archive_path TEXT)")
-        arch_conn.execute("CREATE TABLE contacts (number TEXT, display_name TEXT)")
+        arch_conn.execute("CREATE TABLE contacts (number TEXT, display_name TEXT, folder TEXT)")
         arch_conn.commit()
 
         wa_conn = sqlite3.connect(tmp_path / "ChatStorage.sqlite")
@@ -991,7 +991,7 @@ class TestPollSupport:
         """Verify viewer resolves iOS thumbnails extracted to Whatsapp Databases/.thumbnails/."""
         arch_conn = sqlite3.connect(tmp_path / ".wa_media_archiver.db")
         arch_conn.execute("CREATE TABLE archive_copies (original_path TEXT, archive_path TEXT)")
-        arch_conn.execute("CREATE TABLE contacts (number TEXT, display_name TEXT)")
+        arch_conn.execute("CREATE TABLE contacts (number TEXT, display_name TEXT, folder TEXT)")
         arch_conn.execute(
             "INSERT INTO archive_copies VALUES ('Message/Media/123@s.whatsapp.net/uuid123.thumb', 'Whatsapp Databases/.thumbnails/uuid123.thumb')"
         )
@@ -1103,7 +1103,7 @@ class TestPollSupport:
         # dir2: DB where thumbnail 1 actually exists
         arch_conn2 = sqlite3.connect(dir2 / ".wa_media_archiver.db")
         arch_conn2.execute("CREATE TABLE archive_copies (original_path TEXT, archive_path TEXT)")
-        arch_conn2.execute("CREATE TABLE contacts (number TEXT, display_name TEXT)")
+        arch_conn2.execute("CREATE TABLE contacts (number TEXT, display_name TEXT, folder TEXT)")
         arch_conn2.commit()
 
         thumb_dir = dir2 / "Media" / "123@s.whatsapp.net" / "a"

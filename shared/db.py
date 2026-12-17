@@ -7,6 +7,7 @@ import sys
 
 def sanitize_filename(name: str) -> str:
     """Remove filesystem-unsafe characters from a name."""
+    name = re.sub(r"[\x00-\x1f]+", " ", name)  # names may contain line breaks; Windows refuses them
     return re.sub(r'[\\/:*?"<>|]', "_", name).strip()
 
 

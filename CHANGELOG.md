@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## Chatich [0.6.1]
+
+First public version. Based on WhatsApp Backup Tools 0.90, whose changes are listed below.
+
+- A server with user accounts, an administrator page, storage limits and connected devices.
+- An Android app that backs up by itself and shows the chats.
+- Connecting a phone by scanning a code, over HTTPS.
+- Restoring a backup to a phone, and showing the backup key to its owner.
+- Hebrew, with right-to-left layout.
+
+---
+
 ## [0.90]
 
 ### 📁 WhatsApp Backup Archiver (`wab-archiver`)

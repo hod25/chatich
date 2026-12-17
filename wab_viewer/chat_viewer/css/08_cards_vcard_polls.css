@@ -118,7 +118,7 @@
       position: absolute;
       top: 0;
       bottom: 0;
-      left: 0;
+      inset-inline-start: 0;
       background: color-mix(in srgb, var(--accent) 20%, transparent);
       transition: width 0.3s ease;
       pointer-events: none;
@@ -142,7 +142,7 @@
     .msg-poll-check {
       color: var(--accent);
       font-weight: bold;
-      margin-right: 4px;
+      margin-inline-end: 4px;
     }
     .msg-poll-option-count {
       font-size: 12px;
@@ -197,7 +197,7 @@
       color: var(--star-color);
       font-size: 13px;
       line-height: 1;
-      margin-left: 4px;
+      margin-inline-start: 4px;
       display: inline-block;
       vertical-align: middle;
     }

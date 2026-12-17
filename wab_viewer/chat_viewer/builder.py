@@ -71,6 +71,7 @@ CSS_MODULE_ORDER = [
     "22_stats_timeline.css",
     "23_contacts.css",
     "24_stats_pie.css",
+    "25_rtl_bidi.css",
 ]
 
 _CACHED_BUNDLE: str | None = None

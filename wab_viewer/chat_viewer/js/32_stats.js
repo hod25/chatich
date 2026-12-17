@@ -59,10 +59,10 @@
 
   function _fmtBytes(bytes) {
     const b = Number(bytes || 0);
-    if (b >= 1073741824) return (b / 1073741824).toFixed(1) + ' GB';
-    if (b >= 1048576) return (b / 1048576).toFixed(1) + ' MB';
-    if (b >= 1024) return (b / 1024).toFixed(1) + ' KB';
-    return b + ' B';
+    if (b >= 1073741824) return isolateLtr((b / 1073741824).toFixed(1) + ' GB');
+    if (b >= 1048576) return isolateLtr((b / 1048576).toFixed(1) + ' MB');
+    if (b >= 1024) return isolateLtr((b / 1024).toFixed(1) + ' KB');
+    return isolateLtr(b + ' B');
   }
 
   function _fmtDuration(seconds) {
@@ -262,7 +262,7 @@
     const maxVal = rows.length ? Math.max(...rows.map(valOf)) || 1 : 1;
     const listHtml = _renderRankedList(
       rows,
-      (r, i) => `${i + 1}. ${esc(r.name)} <span class="stats-row-muted">[${esc(r.chat_type === 'group' ? t('stats.group_tag') : '1:1')}]</span>`,
+      (r, i) => `${i + 1}. <bdi>${esc(r.name)}</bdi> <span class="stats-row-muted">[${esc(r.chat_type === 'group' ? t('stats.group_tag') : '1:1')}]</span>`,
       r => metric === 'messages' ? r.count.toLocaleString() : (metric === 'span' ? `${r.span_days.toLocaleString()}d (${r.active_days.toLocaleString()} ${t('stats.active_days_short')})` : _fmtBytes(r.bytes)),
       r => (valOf(r) / maxVal) * 100,
       false,
@@ -306,7 +306,7 @@
       `</div>` +
       _renderRankedList(
         lgs,
-        (g, i) => `${i + 1}. ${esc(g.name)}`,
+        (g, i) => `${i + 1}. <bdi>${esc(g.name)}</bdi>`,
         g => `${g.participant_count} (${g.active_count} ${t('stats.active_word')})`,
         g => (g.participant_count / maxP) * 100,
         true,
@@ -456,14 +456,14 @@
           const users = d.most_active_group_users || [];
           const maxU = users.length ? Math.max(...users.map(u => u.message_count)) || 1 : 1;
           guCard.innerHTML = `<div class="stats-card-header"><h3 class="stats-card-title">${esc(t('stats.most_active_group_users'))}</h3><span class="stats-card-meta">${esc(t('stats.msgs_across_groups'))}</span></div>` +
-            _renderRankedList(users, (u, i) => `${i + 1}. ${esc(u.canonical_id === '__me__' ? t('common.you') : u.name)} <span class="stats-row-muted">(${u.group_count} ${esc(t('stats.groups_label'))})</span>`, u => `${u.message_count.toLocaleString()} ${t('stats.msgs_short')}`, u => (u.message_count / maxU) * 100, true, null);
+            _renderRankedList(users, (u, i) => `${i + 1}. <bdi>${esc(u.canonical_id === '__me__' ? t('common.you') : u.name)}</bdi> <span class="stats-row-muted">(${u.group_count} ${esc(t('stats.groups_label'))})</span>`, u => `${u.message_count.toLocaleString()} ${t('stats.msgs_short')}`, u => (u.message_count / maxU) * 100, true, null);
         }
         const cCard = body.querySelector('#gs-top-contacts');
         if (cCard) {
           const contacts = d.most_active_contacts || [];
           const maxC = contacts.length ? Math.max(...contacts.map(c => c.message_count)) || 1 : 1;
           cCard.innerHTML = `<div class="stats-card-header"><h3 class="stats-card-title">${esc(t('stats.most_active_contacts'))}</h3></div>` +
-            _renderRankedList(contacts, (c, i) => `${i + 1}. ${esc(c.name)}`, c => `${c.message_count.toLocaleString()} (${c.sent_count.toLocaleString()} ↑ / ${c.received_count.toLocaleString()} ↓)`, c => (c.message_count / maxC) * 100, false, c => `data-jump-chat="${esc(c.chat_id)}" data-jump-type="contact"`);
+            _renderRankedList(contacts, (c, i) => `${i + 1}. <bdi>${esc(c.name)}</bdi>`, c => `${c.message_count.toLocaleString()} (${c.sent_count.toLocaleString()} ↑ / ${c.received_count.toLocaleString()} ↓)`, c => (c.message_count / maxC) * 100, false, c => `data-jump-chat="${esc(c.chat_id)}" data-jump-type="contact"`);
           _bindStatsClicks(cCard);
         }
       } catch (_) {
@@ -573,7 +573,7 @@
           `</div>` +
           _renderRankedList(
             chats,
-            (c, i) => `${i + 1}. ${esc(c.name)} <span class="stats-row-muted">[${esc(c.chat_type === 'group' ? t('stats.group_tag') : '1:1')}]</span>`,
+            (c, i) => `${i + 1}. <bdi>${esc(c.name)}</bdi> <span class="stats-row-muted">[${esc(c.chat_type === 'group' ? t('stats.group_tag') : '1:1')}]</span>`,
             c => `${c.msg_count.toLocaleString()} ${t('stats.msgs_short')}`,
             c => (c.msg_count / maxP) * 100,
             true,
@@ -718,7 +718,7 @@
               ? `<span class="stats-card-meta">${(d.deleted_count || 0).toLocaleString()} ${esc(t('stats.type_deleted').toLowerCase())} • ${(d.preserved_count || 0).toLocaleString()} ${esc(t('stats.preserved_word'))}</span>`
               : '';
             lbCard.innerHTML = `<div class="stats-card-header"><h3 class="stats-card-title">${esc(t('stats.most_active_users'))}</h3>${delMeta}</div>` +
-              _renderRankedList(users, (u, i) => `${i + 1}. ${esc(u.name)}`, u => `${u.count.toLocaleString()} (${u.pct}%)`, u => (u.count / maxU) * 100, false, null);
+              _renderRankedList(users, (u, i) => `${i + 1}. <bdi>${esc(u.name)}</bdi>`, u => `${u.count.toLocaleString()} (${u.pct}%)`, u => (u.count / maxU) * 100, false, null);
           } else {
             const c = d.calls || {};
             const _callRow = (label, count, durS, avgS, medS) => {
@@ -778,7 +778,7 @@
             const maxR = Math.max(...reps.map(u => u.count)) || 1;
             repCard.style.display = 'flex';
             repCard.innerHTML = `<div class="stats-card-header"><h3 class="stats-card-title">${esc(t('stats.most_replied_users'))}</h3></div>` +
-              _renderRankedList(reps, (u, i) => `${i + 1}. ${esc(u.name)}`, u => u.count.toLocaleString(), u => (u.count / maxR) * 100, true, null);
+              _renderRankedList(reps, (u, i) => `${i + 1}. <bdi>${esc(u.name)}</bdi>`, u => u.count.toLocaleString(), u => (u.count / maxR) * 100, true, null);
           }
         }
         const vcCard = body.querySelector('#cs-voice');
@@ -1069,7 +1069,7 @@
               const maxC = Math.max(...contribs.map(c => c.bytes)) || 1;
               stgContrib.style.display = 'flex';
               stgContrib.innerHTML = `<div class="stats-card-header"><h3 class="stats-card-title">${esc(t('stats.top_media_contributors'))}</h3></div>` +
-                _renderRankedList(contribs, (c, i) => `${i + 1}. ${esc(c.name)} <span class="stats-row-muted">(${c.file_count.toLocaleString()} ${esc(t('stats.files_short'))})</span>`, c => _fmtBytes(c.bytes), c => (c.bytes / maxC) * 100, true, null);
+                _renderRankedList(contribs, (c, i) => `${i + 1}. <bdi>${esc(c.name)}</bdi> <span class="stats-row-muted">(${c.file_count.toLocaleString()} ${esc(t('stats.files_short'))})</span>`, c => _fmtBytes(c.bytes), c => (c.bytes / maxC) * 100, true, null);
             } else {
               stgContrib.style.display = 'none';
             }

@@ -308,7 +308,7 @@
       const res = await fetch(API + '/messages/at?' + params, { signal: abortSignal });
       if (!res.ok) {
         if (gen === _loadGen) {
-          showJumpHudError(`Failed to load message (${res.status})`);
+          showJumpHudError(`${t('chat.unable_to_load')} (${res.status})`);
         }
         throw new Error(`Server returned HTTP ${res.status} when loading messages at timestamp ${ts}`);
       }
@@ -346,7 +346,7 @@
         return null;
       }
       if (gen === _loadGen) {
-        showJumpHudError('Unable to load message');
+        showJumpHudError(t('chat.unable_to_load'));
       }
       throw err;
     } finally {

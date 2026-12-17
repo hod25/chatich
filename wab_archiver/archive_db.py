@@ -1,6 +1,8 @@
+import contextlib
 import logging
 import os
 import sqlite3
+import zlib
 
 from shared.db import (
     build_contact_folder_name as _build_contact_folder_name,
@@ -115,6 +117,8 @@ def open_archive_db(output_root: str) -> sqlite3.Connection:
         conn.execute(
             "ALTER TABLE recent_messages ADD COLUMN is_view_once INTEGER NOT NULL DEFAULT 0"
         )
+    if "jid" not in {r[1] for r in conn.execute("PRAGMA table_info(groups)")}:
+        conn.execute("ALTER TABLE groups ADD COLUMN jid TEXT")
     existing_contacts = {r[1] for r in conn.execute("PRAGMA table_info(contacts)")}
     if existing_contacts:
         if "is_user_locked" not in existing_contacts:
@@ -196,9 +200,120 @@ def load_groups_from_db(conn: sqlite3.Connection) -> dict:
     }
 
 
+_DETACHED_ID_BASE = 10**12
+
+
+def load_android_group_jids(cursor: sqlite3.Cursor) -> tuple[dict[str, str], dict[str, str]]:
+    """Return ({group jid: chat row id}, {chat row id: subject}) of the current msgstore.db."""
+    jid_cols = {r[1] for r in cursor.execute("PRAGMA table_info(jid)").fetchall()}
+    if "raw_string" not in jid_cols:
+        return {}, {}
+    rows = cursor.execute(
+        "SELECT j.raw_string, CAST(c._id AS TEXT), COALESCE(c.subject, '') "
+        "FROM chat c JOIN jid j ON j._id = c.jid_row_id WHERE j.raw_string LIKE '%@g.us'"
+    ).fetchall()
+    return {r[0]: r[1] for r in rows}, {r[1]: r[2] for r in rows}
+
+
+def _detached_group_id(jid: str) -> str:
+    """Stable id, outside the range of chat row ids, for a group the current database lacks."""
+    return str(_DETACHED_ID_BASE + zlib.crc32(jid.encode("utf-8")))
+
+
+def rekey_groups(
+    conn: sqlite3.Connection,
+    cursor: sqlite3.Cursor,
+    preserved_path: str | None,
+    logger: logging.Logger,
+) -> int:
+    """Re-link stored groups to the chat row ids of the current Android database.
+
+    Row ids restart when WhatsApp is set up without restoring its backup, so a stored id may now
+    belong to another chat. The group JID never changes. Returns the number of ids that changed.
+    """
+    current, subjects = load_android_group_jids(cursor)
+    if not current:
+        return 0
+    used_ids = {str(r[0]) for r in cursor.execute("SELECT _id FROM chat").fetchall()}
+    jid_by_id = {row_id: jid for jid, row_id in current.items()}
+    ids_by_subject: dict[str, list[str]] = {}
+    for row_id, subject in subjects.items():
+        ids_by_subject.setdefault(subject, []).append(row_id)
+
+    def target(jid: str, old_id: str) -> str:
+        if jid in current:
+            return current[jid]
+        is_detached = old_id.isdigit() and int(old_id) >= _DETACHED_ID_BASE
+        return _detached_group_id(jid) if is_detached or old_id in used_ids else old_id
+
+    moves: list[tuple[str, str, str]] = []
+    for old_id, subject, jid in conn.execute(
+        "SELECT chat_row_id, subject, jid FROM groups"
+    ).fetchall():
+        if not jid:
+            # Saved before JIDs were recorded: trust the id if the name agrees, else a unique name.
+            same_name = ids_by_subject.get(subject, []) if subject else []
+            if subjects.get(old_id) != subject and len(same_name) == 1:
+                jid = jid_by_id[same_name[0]]
+            else:
+                jid = jid_by_id.get(old_id) or f"unknown:{old_id}:{subject}"
+        moves.append((target(jid, old_id), jid, old_id))
+
+    changed = sum(new != old for new, _, old in moves)
+    claimed: set[str] = set()
+    for new_id, jid, old_id in sorted(moves, key=lambda m: m[0] != m[2]):
+        final_id = new_id if new_id not in claimed else _detached_group_id(f"{jid}:{old_id}")
+        claimed.add(final_id)
+        conn.execute(
+            "UPDATE groups SET chat_row_id = ?, jid = ? WHERE chat_row_id = ?",
+            (f"new:{final_id}", None if jid.startswith("unknown:") else jid, old_id),
+        )
+    conn.execute(
+        "UPDATE groups SET chat_row_id = SUBSTR(chat_row_id, 5) WHERE chat_row_id LIKE 'new:%'"
+    )
+    if changed:
+        # Both are keyed by row ids of the previous database.
+        conn.execute("DELETE FROM recent_messages")
+        conn.execute("DELETE FROM reactions_cache")
+    conn.commit()
+
+    if preserved_path and os.path.isfile(preserved_path):
+        with contextlib.closing(sqlite3.connect(preserved_path)) as pres:
+            tables = {
+                r[0] for r in pres.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+            }
+            for table in ("preserved_messages", "preserved_chats", "preserved_calls"):
+                if table not in tables:
+                    continue
+                rows = pres.execute(
+                    f"SELECT DISTINCT chat_id, chat_jid FROM {table} "
+                    "WHERE chat_jid LIKE '%@g.us' AND chat_id IS NOT NULL"
+                ).fetchall()
+                for old_id, jid in rows:
+                    # Calls keep the group's JID user part as their id, which never changes.
+                    keeps_jid = table == "preserved_calls" and old_id == jid.split("@")[0]
+                    if keeps_jid or target(jid, old_id) == old_id:
+                        continue
+                    changed += 1
+                    pres.execute(
+                        f"UPDATE OR REPLACE {table} SET chat_id = ? "
+                        "WHERE chat_id = ? AND chat_jid = ?",
+                        (f"new:{target(jid, old_id)}", old_id, jid),
+                    )
+                pres.execute(
+                    f"UPDATE OR REPLACE {table} SET chat_id = SUBSTR(chat_id, 5) "
+                    "WHERE chat_id LIKE 'new:%'"
+                )
+            pres.commit()
+    if changed:
+        logger.info(f"Chat numbering changed on the phone: re-linked {changed} stored group(s).")
+    return changed
+
+
 def save_groups_to_db(conn: sqlite3.Connection, index: dict):
     conn.executemany(
-        "INSERT OR REPLACE INTO groups (chat_row_id, folder, subject) VALUES (?, ?, ?)",
+        "INSERT INTO groups (chat_row_id, folder, subject) VALUES (?, ?, ?) "
+        "ON CONFLICT(chat_row_id) DO UPDATE SET folder = excluded.folder, subject = excluded.subject",
         ((key, val["folder"], val["subject"]) for key, val in index.items()),
     )
 

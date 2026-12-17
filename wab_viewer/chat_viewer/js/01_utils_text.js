@@ -23,6 +23,22 @@
     return AVATAR_PALETTE[hash % AVATAR_PALETTE.length];
   }
 
+  // Shows the chat's picture over its initials. The initials stay if there is none or it fails to load.
+  function applyChatAvatar(el, chat) {
+    el.style.backgroundImage = '';
+    el.classList.remove('has-photo');
+    if (!chat || !chat.has_avatar) return;
+    const url = API + '/chat-avatar?' + new URLSearchParams({ chat_id: chat.id, chat_type: chat.type });
+    el.dataset.avatarUrl = url;
+    const img = new Image();
+    img.onload = () => {
+      if (el.dataset.avatarUrl !== url) return;
+      el.style.backgroundImage = `url("${url}")`;
+      el.classList.add('has-photo');
+    };
+    img.src = url;
+  }
+
   function getInitials(name) {
     if (!name) return '?';
     const cleaned = String(name).normalize('NFC').trim();
@@ -329,7 +345,7 @@
     hdr.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     hdr.innerHTML =
       `<span class="archive-year-chevron">&#9658;</span><span>${year}</span>` +
-      `<span class="archive-year-count" style="margin-left:auto;font-weight:400;color:var(--text-muted);font-size:12px">0</span>`;
+      `<span class="archive-year-count" style="margin-inline-start:auto;font-weight:400;color:var(--text-muted);font-size:12px">0</span>`;
     const toggleYear = () => {
       const nowOpen = block.classList.toggle('open');
       hdr.setAttribute('aria-expanded', nowOpen ? 'true' : 'false');
@@ -568,13 +584,13 @@
         if (/^&gt;\s?/.test(ln))    { closeLists(); out.push('<blockquote>' + ln.replace(/^&gt;\s?/, '') + '</blockquote>'); continue; }
 
         if (/^[-*]\s/.test(ln)) {
-          if (!inUl) { inUl = true; out.push('<ul>'); }
+          if (!inUl) { inUl = true; out.push('<ul dir="auto">'); }
           out.push('<li>' + ln.slice(2) + '</li>');
           if (!next || !/^[-*]\s/.test(next)) { inUl = false; out.push('</ul>'); }
           continue;
         }
         if (/^\d+\.\s/.test(ln)) {
-          if (!inOl) { inOl = true; out.push('<ol>'); }
+          if (!inOl) { inOl = true; out.push('<ol dir="auto">'); }
           out.push('<li>' + ln.replace(/^\d+\.\s/, '') + '</li>');
           if (!next || !/^\d+\.\s/.test(next)) { inOl = false; out.push('</ol>'); }
           continue;

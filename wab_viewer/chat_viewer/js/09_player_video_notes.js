@@ -5,8 +5,8 @@ function renderVideoNote(msg) {
 
     const totalSec = msg.media_duration && msg.media_duration > 0 ? msg.media_duration : 0;
     const baseAriaLabel = totalSec > 0
-      ? `Video message, ${_formatTimer(totalSec)}`
-      : 'Video message';
+      ? `${t('msg.video_msg')}, ${_formatTimer(totalSec)}`
+      : t('msg.video_msg');
     wrap.setAttribute('aria-label', `${baseAriaLabel}, click to play`);
 
     const src = MEDIA + msg.archive_path;

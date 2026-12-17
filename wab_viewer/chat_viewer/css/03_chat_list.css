@@ -1,5 +1,26 @@
     /* ---- chat list ---- */
     #chat-list { flex: 1; overflow-y: auto; }
+    .locked-chats-row {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      width: calc(100% - 16px);
+      min-height: 52px;
+      margin: 0 8px;
+      padding: 6px 10px;
+      background: none;
+      border: none;
+      border-radius: 10px;
+      color: var(--text);
+      font-size: calc(var(--font-size) + 1px);
+      text-align: start;
+      cursor: pointer;
+    }
+    .locked-chats-row:hover, .locked-chats-row.open { background: var(--surface2); }
+    .locked-chats-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .locked-chats-icon { width: 49px; display: flex; justify-content: center; color: var(--accent); flex-shrink: 0; }
+    .locked-chats-label { flex: 1; min-width: 0; }
+    .locked-chats-count { color: var(--accent); font-size: 12px; font-weight: 600; }
     #chat-list-notice {
       padding: 24px 16px; color: var(--text-muted);
       font-size: 13px; text-align: center;
@@ -25,42 +46,47 @@
     .chat-item {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 12px 14px;
+      gap: 15px;
+      min-height: 72px;
+      margin: 0 8px;
+      padding: 8px 10px;
       cursor: pointer;
-      border-bottom: 1px solid var(--border);
+      border-radius: 10px;
       transition: background 0.15s;
     }
     .chat-item:hover { background: var(--surface2); }
     .chat-item.active {
       background: var(--surface2);
-      border-left: 3px solid var(--accent);
-      padding-left: 11px;
     }
     .chat-item-avatar-wrap {
       position: relative;
       flex-shrink: 0;
     }
     .chat-item-avatar {
-      width: 42px;
-      height: 42px;
+      width: 49px;
+      height: 49px;
       border-radius: 50%;
       background: var(--accent);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 13px;
-      font-weight: 700;
+      font-size: 16px;
+      font-weight: 600;
       color: #ffffff;
       flex-shrink: 0;
       text-transform: uppercase;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
       user-select: none;
     }
+    .has-photo {
+      background-size: cover;
+      background-position: center;
+      color: transparent !important;
+    }
     .chat-ephemeral-badge {
       position: absolute;
       bottom: -2px;
-      right: -2px;
+      inset-inline-end: -2px;
       width: 16px;
       height: 16px;
       border-radius: 50%;
@@ -91,7 +117,7 @@
       min-width: 0;
     }
     .chat-item .chat-name {
-      font-size: var(--font-size);
+      font-size: calc(var(--font-size) + 1px);
       font-weight: 500;
       color: var(--text);
       overflow: hidden;
@@ -101,7 +127,7 @@
       flex: 1;
     }
     .chat-item .chat-time {
-      font-size: 11px;
+      font-size: 12px;
       color: var(--text-muted);
       flex-shrink: 0;
       white-space: nowrap;
@@ -118,7 +144,7 @@
       min-width: 0;
     }
     .chat-item .chat-meta {
-      font-size: 12px;
+      font-size: calc(var(--font-size) - 1px);
       color: var(--text-muted);
       overflow: hidden;
       text-overflow: ellipsis;
@@ -152,14 +178,13 @@
       justify-content: center;
       line-height: 1;
     }
-    .chat-item.group .chat-name::before { content: '👥 '; }
     .chat-preserved-tag {
       display: inline-block;
       font-size: 10px;
       font-weight: 600;
       line-height: 1.2;
       padding: 1px 5px;
-      margin-left: 6px;
+      margin-inline-start: 6px;
       border-radius: 3px;
       background: var(--preserved-bg);
       color: var(--preserved-text);

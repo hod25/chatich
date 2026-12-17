@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ tr("חיבור הטלפון", "Connect your phone") }}</h1>
+{% if qr %}
+<p>{{ tr("פותחים את Chatich בטלפון, לוחצים על \"סריקת קוד\" ומכוונים לכאן.", "Open Chatich on the phone, tap \"Scan code\" and point it here.") }}</p>
+<img class="qr" src="{{ qr }}" alt="{{ tr("קוד QR לחיבור הטלפון", "QR code that connects the phone") }}">
+<p class="dim">{{ tr("הקוד עובד פעם אחת, למשך", "The code works once, for") }} {{ minutes }} {{ tr("דקות. מי שסורק אותו נכנס לחשבון שלך, אז לא מצלמים ולא שולחים אותו.", "minutes. Whoever scans it gets into your account, so do not photograph or send it.") }}</p>
+<p class="dim">{{ tr("הטלפון יתחבר לכתובת", "The phone will connect to") }} <bdi dir="ltr">{{ server }}</bdi></p>
+{% elif no_tls %}
+<p class="error">{{ tr("חיבור בקוד דורש HTTPS, והוא לא פעיל בשרת הזה.", "Connecting with a code needs HTTPS, which is off on this server.") }}</p>
+<p class="dim">{{ tr("אפשר להפעיל אותו עם", "Turn it on with") }} <bdi dir="ltr">--https-port 5443</bdi>{{ tr(", או לפתוח את הדף הזה דרך הכתובת המאובטחת של השרת.", ", or open this page at the server's secure address.") }}</p>
+{% else %}
+<p>{{ tr("הדף נפתח בכתובת שעובדת רק במחשב הזה. מה כתובת השרת ברשת שלך?", "This page was opened at an address that works only on this computer. What is the server's address on your network?") }}</p>
+{% if again %}<p class="error" role="alert">{{ tr("הכתובת הזאת לא מתאימה. צריך כתובת כמו 192.168.1.20.", "This address cannot be used. It should look like 192.168.1.20.") }}</p>{% endif %}
+{% endif %}
+{% if can_type or not (qr or no_tls) %}
+<form method="post" action="/server/pair">
+  <label for="a">{{ tr("כתובת אחרת של השרת", "Another address of the server") if qr else tr("כתובת השרת", "Server address") }}</label>
+  <input id="a" name="address" dir="ltr" placeholder="192.168.1.20" autocomplete="off" autocapitalize="none" required>
+  <button{% if qr %} class="plain"{% endif %}>{{ tr("קוד חדש", "New code") if qr else tr("הצגת הקוד", "Show code") }}</button>
+</form>
+{% endif %}
+<a class="button plain" href="/server/">{{ tr("לחשבון שלי", "My account") }}</a>
+{% endblock %}

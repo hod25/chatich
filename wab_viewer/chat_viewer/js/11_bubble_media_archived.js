@@ -28,7 +28,7 @@ function renderMedia(msg) {
       const img = document.createElement('img');
       img.src = src;
       img.loading = 'lazy';
-      img.alt = cleanName || (mt === 'sticker' ? 'Sticker' : 'Photo');
+      img.alt = cleanName || (mt === 'sticker' ? t('media.sticker') : t('media.photo'));
       img.addEventListener('error', () => {
         msg.is_missing = 1;
         const missingCard = renderMissingMedia(msg);
@@ -211,7 +211,7 @@ function renderMedia(msg) {
       a.href = src;
       a.className = 'doc-link';
       a.download = msg.media_name || 'file';
-      a.innerHTML = `<span class="doc-icon">📄</span><span>${esc(msg.media_name || 'Download')}</span>`;
+      a.innerHTML = `<span class="doc-icon">📄</span><span>${esc(msg.media_name || t('msg.download'))}</span>`;
       wrap.appendChild(a);
     }
     if (msg.is_view_once) {
@@ -252,7 +252,7 @@ function renderMedia(msg) {
     const typeChip = document.createElement('div');
     typeChip.className = 'location-map-type-chip' + (isLive ? ' is-live' : ' is-static');
     typeChip.innerHTML = isLive
-      ? '<span class="live-pulse-dot" aria-hidden="true"></span><span>Live Location</span>'
+      ? `<span class="live-pulse-dot" aria-hidden="true"></span><span>${esc(t('msg.live_location'))}</span>`
       : '<span class="loc-pin-icon" aria-hidden="true">📍</span><span>Location</span>';
     mapHeader.appendChild(typeChip);
 

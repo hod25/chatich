@@ -80,7 +80,7 @@
         };
       } else {
         loading = false;
-        showJumpHudError('Unable to locate chat for this message');
+        showJumpHudError(t('chat.unable_to_load'));
         return null;
       }
     }
@@ -256,7 +256,7 @@
       return targetEl || null;
     } catch (err) {
       if (err.name === 'AbortError') return null;
-      showJumpHudError('Unable to load moment');
+      showJumpHudError(t('chat.unable_to_load'));
       throw err;
     } finally {
       if (scroll) scroll.classList.remove('is-navigating');

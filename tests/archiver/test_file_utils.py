@@ -24,6 +24,7 @@ class TestSanitizeFilename:
         assert wa.sanitize_filename("bad:name?") == "bad_name_"
         assert wa.sanitize_filename("a/b\\c") == "a_b_c"
         assert wa.sanitize_filename("<pipe>|test") == "_pipe__test"
+        assert wa.sanitize_filename("Two\r\nlines\n") == "Two lines"
 
     def test_strips_leading_trailing_spaces(self):
         assert wa.sanitize_filename("  padded  ") == "padded"

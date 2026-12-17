@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from pathlib import Path
 
 import pytest
 from wab_viewer.db_cache import VALID_PREF_VALUES
 from wab_viewer.locales_loader import (
+    RTL_LANGUAGES,
     SUPPORTED_LANGUAGES,
     load_locale,
     resolve_lang_from_header,
@@ -81,6 +83,7 @@ def test_european_diacritics_present_and_intact() -> None:
         ("de-AT", "de"),
         ("fr-CH, fr;q=0.9, en;q=0.8", "fr"),
         ("it-IT,it;q=0.9", "it"),
+        ("he-IL,he;q=0.9,en-US;q=0.8", "he"),
         ("es-419,es;q=0.9", "es"),
         ("ja-JP,zh-CN;q=0.9", "en"),
         ("pt-BR,de-DE;q=0.8,en;q=0.7", "de"),
@@ -110,7 +113,7 @@ def test_server_t_interpolation_and_fallback() -> None:
 
 
 def test_valid_pref_values_includes_supported_languages() -> None:
-    assert VALID_PREF_VALUES["language"] == {"auto", "en", "de", "fr", "it", "es"}
+    assert VALID_PREF_VALUES["language"] == {"auto", "en", "de", "fr", "it", "es", "he"}
 
 
 def test_system_events_emit_structured_descriptors() -> None:
@@ -144,12 +147,15 @@ def test_flask_ssr_browser_detection_and_locale_api(tmp_path: Path) -> None:
         ("fr-CH", "fr"),
         ("it-IT", "it"),
         ("es-419", "es"),
+        ("he-IL", "he"),
         ("ja-JP", "en"),
     ]:
         resp = client.get("/", headers={"Accept-Language": hdr})
         assert resp.status_code == 200
         html = resp.get_data(as_text=True)
         assert f'<html lang="{expected}"' in html
+        expected_dir = "rtl" if expected in RTL_LANGUAGES else "ltr"
+        assert f'dir="{expected_dir}" data-theme=' in html
         assert f'window.INITIAL_LOCALE = "{expected}"' in html
 
     # Explicit preference overrides Accept-Language
@@ -172,6 +178,7 @@ def test_group_mention_all_translations() -> None:
         "fr": "tous",
         "it": "tutti",
         "es": "todos",
+        "he": "כולם",
     }
     for lang, label in expected.items():
         data = json.loads((_LOCALES_DIR / f"{lang}.json").read_text(encoding="utf-8"))
@@ -196,3 +203,30 @@ def test_gallery_notices_and_loaders_use_i18n_keys() -> None:
     assert "badge.title = 'Audio file'" not in js
     assert "t('media.voice_message')" in js
     assert "t('media.audio_file')" in js
+
+
+def _flatten_values(d: dict, prefix: str = "") -> dict[str, str]:
+    out: dict[str, str] = {}
+    for k, v in d.items():
+        if isinstance(v, dict):
+            out |= _flatten_values(v, f"{prefix}{k}.")
+        else:
+            out[prefix + k] = v
+    return out
+
+
+def test_hebrew_placeholders_match_english() -> None:
+    en = _flatten_values(load_locale("en"))
+    for key, value in _flatten_values(load_locale("he")).items():
+        assert set(re.findall(r"{\w+}", value)) == set(re.findall(r"{\w+}", en[key])), key
+
+
+def test_rtl_support_in_bundles() -> None:
+    from wab_viewer.chat_viewer.builder import assemble_app_css, assemble_app_js
+
+    js = assemble_app_js()
+    for lang in RTL_LANGUAGES:
+        assert f"const RTL_LANGS = ['{lang}'];" in js
+    css = assemble_app_css()
+    assert "unicode-bidi: plaintext" in css
+    assert '[dir="rtl"] .chat-drawer' in css
