@@ -88,6 +88,8 @@ object BackupEngine {
         if (!Source.chosen(context)) throw Problem(both("צריך לבחור את תיקיית WhatsApp.", "Choose the WhatsApp folder first."))
         val (database, files) = Source.list(context, DATABASE)
             ?: throw Problem(both("תיקיית הגיבוי של WhatsApp לא נמצאה בטלפון.", "WhatsApp's backup folder was not found on the phone."))
+        // Remembers which files the phone holds, to show them from here instead of the server.
+        runCatching { context.app.archive.offline.present(files) }
         if (database == null) {
             throw Problem(both("לא נמצא גיבוי מוצפן. ב-WhatsApp: הגדרות ← צ'אטים ← גיבוי ← גיבוי מוצפן מקצה לקצה, עם מפתח של 64 תווים.", "No encrypted backup was found. In WhatsApp: Settings → Chats → Chat backup → End-to-end encrypted backup, with a 64-digit key."))
         }

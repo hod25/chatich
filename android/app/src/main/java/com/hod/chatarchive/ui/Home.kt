@@ -16,6 +16,7 @@ import com.hod.chatarchive.ArchiveEmpty
 import com.hod.chatarchive.BackupEngine
 import com.hod.chatarchive.BackupJob
 import com.hod.chatarchive.Chat
+import com.hod.chatarchive.Keeper
 import com.hod.chatarchive.Msg
 import com.hod.chatarchive.Prefs
 import com.hod.chatarchive.RestoreEngine
@@ -110,7 +111,9 @@ class Home(app: Application) : AndroidViewModel(app) {
                     .onFailure { if (it is ApiException && it.status == 401) expired() }
                 readPrefs()
                 // New when a backup was processed, and once more right after the server is free again.
-                if (chats == null || net != Net.OK || lastSuccess != shownBackup || wasProcessing && !processing) load()
+                if (chats == null || net != Net.OK || lastSuccess != shownBackup || wasProcessing && !processing) load()?.join()
+                // Brings the chats on the phone up to this backup, or continues where it stopped.
+                if (net == Net.OK && !processing) Keeper.start(getApplication())
                 // Looks again at once when a backup ends, as the server starts processing it then.
                 withTimeoutOrNull(if (processing || net != Net.OK) 4_000 else 30_000) {
                     snapshotFlow { running }.first { it }

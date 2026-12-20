@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 import sqlite3
 import threading
 from typing import Any
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, Response, jsonify, request
 
 from ..context import get_viewer_context
 from ..db_cache import _ensure_jid_map_resolved
@@ -74,30 +75,34 @@ def _parse_limit_param(raw: str | None, default: int, max_limit: int) -> int:
     return max(1, min(val, max_limit))
 
 
+def _bound(raw: str | None) -> int | None:
+    if not raw:
+        return None
+    try:
+        return int(float(raw))
+    except (ValueError, TypeError):
+        return None
+
+
 @bp.route("/api/messages")
 def api_messages():
+    return jsonify(
+        _message_rows(
+            request.args.get("chat_id", ""),
+            request.args.get("chat_type", ""),
+            _bound(request.args.get("before")),
+            _bound(request.args.get("after")),
+            request.args.get("inclusive") in ("1", "true"),
+            _parse_limit_param(request.args.get("limit"), 50, 200),
+        )
+    )
+
+
+def _message_rows(
+    chat_id: str, chat_type: str, b_val: int | None, a_val: int | None, inclusive: bool, limit: int
+) -> list[dict]:
+    """One page of a chat as the app shows it: newest first, or oldest first when only `a_val` is given."""
     ctx = get_viewer_context()
-    chat_id = request.args.get("chat_id", "")
-    chat_type = request.args.get("chat_type", "")
-    before = request.args.get("before")
-    after = request.args.get("after")
-    inclusive = request.args.get("inclusive") in ("1", "true")
-    limit = _parse_limit_param(request.args.get("limit"), 50, 200)
-
-    b_val = None
-    if before:
-        try:
-            b_val = int(float(before))
-        except (ValueError, TypeError):
-            b_val = None
-
-    a_val = None
-    if after:
-        try:
-            a_val = int(float(after))
-        except (ValueError, TypeError):
-            a_val = None
-
     if b_val is None and a_val is None and ctx.source_type == "android":
         arch_conn = ctx.get_archive()
         rows = arch_conn.execute(
@@ -296,7 +301,7 @@ def api_messages():
                     rows = _merge_chat_calls_with_messages(
                         rows, live_calls, pres_calls, True, limit
                     )
-                    return jsonify(_normalize_message_rows(rows))
+                    return _normalize_message_rows(rows)
 
     conn = ctx.get_wa()
     if conn is None:
@@ -326,7 +331,7 @@ def api_messages():
             ctx.android_chat_row_ids_cache,
         )
         merged = _merge_chat_calls_with_messages(pres_rows, [], pres_calls, descending, limit)
-        return jsonify(_normalize_message_rows(merged))
+        return _normalize_message_rows(merged)
 
     assert ctx.source_type is not None
     if b_val is None and a_val is None and ctx.wa_db_path is not None:
@@ -486,7 +491,7 @@ def api_messages():
         ctx.android_chat_row_ids_cache,
     )
     rows = _merge_chat_calls_with_messages(rows, live_calls, pres_calls, descending, limit)
-    return jsonify(_normalize_message_rows(rows))
+    return _normalize_message_rows(rows)
 
 
 @bp.route("/api/messages/at")
@@ -1640,3 +1645,47 @@ def api_poll_details(message_id):
                 ],
             }
         )
+
+
+_COPY_PAGE = 2000
+
+
+@bp.route("/api/offline/messages")
+def api_offline_messages():
+    """A large page of a chat, oldest first, for the copy the phone keeps to read without the server.
+
+    Each message is the same as /api/messages gives, so the phone shows it the same way.
+    `files` maps every archive path in the page to the path inside WhatsApp's own folder,
+    where the phone may still hold the file.
+    """
+    ctx = get_viewer_context()
+    after = _bound(request.args.get("after"))
+    rows = _message_rows(
+        request.args.get("chat_id", ""),
+        request.args.get("chat_type", ""),
+        None,
+        after if after is not None else 0,
+        True,
+        _parse_limit_param(request.args.get("limit"), _COPY_PAGE, _COPY_PAGE),
+    )
+    paths = sorted({r["archive_path"] for r in rows if r.get("archive_path")})
+    files: dict[str, str] = {}
+    arch = ctx.get_archive()
+    for i in range(0, len(paths), 500):
+        part = paths[i : i + 500]
+        try:
+            found = arch.execute(
+                "SELECT archive_path, original_path FROM archive_copies "
+                f"WHERE archive_path IN ({','.join('?' * len(part))})",
+                part,
+            ).fetchall()
+        except sqlite3.OperationalError:
+            break
+        files.update({a: o for a, o in found if o})
+    body = json.dumps({"messages": rows, "files": files}, ensure_ascii=False, default=str).encode()
+    response = Response(body, mimetype="application/json")
+    if "gzip" in request.headers.get("Accept-Encoding", ""):
+        response.set_data(gzip.compress(body, 5))
+        response.headers["Content-Encoding"] = "gzip"
+    response.headers["Vary"] = "Accept-Encoding"
+    return response

@@ -18,6 +18,7 @@
 
 - **Backs up by itself.** The app sends new messages, photos, videos, voice notes and documents a few times a day, on Wi-Fi.
 - **Shows your chats.** Chats, groups, calls, polls, reactions, starred messages and search, in a read-only Android app and in the browser.
+- **Works away from home.** The app keeps all your chats on the phone too, so they open and can be searched without the server. Photos and videos come from WhatsApp's own folder, so they take no extra space.
 - **Keeps what was deleted.** Media that you delete from the phone stays on the server.
 - **Is made for a family.** Everyone has an account and sees only their own chats. The administrator manages users and storage limits.
 - **Stays with you.** There is no cloud service, tracking or advertising. The app talks only to your server.
@@ -72,7 +73,7 @@ Tested so far, with invented data in an emulator: every file comes back identica
 ## Known limits
 
 - It is for reading only. You cannot send messages, and the chats are as recent as WhatsApp's last backup, which WhatsApp usually makes once a day.
-- Away from the server, the app shows the chat list and the chats you opened recently. Offline access to everything is planned.
+- The copy on the phone takes about 300 MB for a million messages, and can be turned off in the settings. Media that is no longer on the phone opens only from the server. Locked chats are not kept on the phone.
 - WhatsApp changes its database from time to time, and an update may be needed after that.
 - WhatsApp Business is not tested.
 

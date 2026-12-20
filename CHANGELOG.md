@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## Chatich [0.7.0]
+
+- The app keeps all chats on the phone too, and opens and searches them without the server. It copies them on Wi-Fi after each backup, continues where it stopped, and can be turned off in the settings.
+- Photos, videos, voice notes and documents open from WhatsApp's own folder when the phone still holds them, also when the server is reachable.
+- The server sends a whole chat in large compressed pages for this (`/api/offline/messages`).
+
+---
+
 ## Chatich [0.6.1]
 
 First public version. Based on WhatsApp Backup Tools 0.90, whose changes are listed below.

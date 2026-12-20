@@ -11,6 +11,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -92,6 +93,9 @@ class VoicePlayer(private val context: Context) {
     companion object {
         @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
         fun newPlayer(context: Context): ExoPlayer = ExoPlayer.Builder(context)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(OkHttpDataSource.Factory { context.app.archive.http.newCall(it) })).build()
+            .setMediaSourceFactory(
+                // Files on the phone open directly; the rest come from the server.
+                DefaultMediaSourceFactory(DefaultDataSource.Factory(context, OkHttpDataSource.Factory { context.app.archive.http.newCall(it) }))
+            ).build()
     }
 }

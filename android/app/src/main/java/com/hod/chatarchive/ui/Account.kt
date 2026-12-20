@@ -100,9 +100,17 @@ import com.hod.chatarchive.ApiException
 import com.hod.chatarchive.BackupEngine
 import com.hod.chatarchive.BackupService
 import com.hod.chatarchive.Contacts
+import com.hod.chatarchive.Keeper
+import com.hod.chatarchive.Offline
+import com.hod.chatarchive.Prefs
+import com.hod.chatarchive.app
+import androidx.compose.material.icons.outlined.OfflinePin
+import kotlin.concurrent.thread
 import com.hod.chatarchive.R
 import com.hod.chatarchive.tr
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -431,6 +439,7 @@ fun SettingsPage(home: Home) {
                     }
                 }
             }) { Switch(appLock, null, enabled = activity.canUnlock) }
+            OfflineLine(home)
             Section(tr("תצוגה", "Display"))
             Line(Icons.Outlined.Language, tr("שפה", "Language"), languages().first { it.first == Texts.choice(context) }.second, { language = true })
             Line(Icons.Outlined.PrivacyTip, tr("מה נשלח ולאן", "What is sent, and where"), null, { policy = true })
@@ -531,6 +540,69 @@ private fun BackupCard(home: Home) {
             Button({
                 if (Build.VERSION.SDK_INT >= 33) notifications.launch(Manifest.permission.POST_NOTIFICATIONS) else BackupService.start(context)
             }, Modifier.fillMaxWidth(), enabled = ready && !active) { Text(tr("גיבוי עכשיו", "Back up now")) }
+        }
+    }
+}
+
+/** Whether all chats are kept on the phone too, and how far copying them got. */
+@Composable
+private fun OfflineLine(home: Home) {
+    val context = LocalContext.current
+    val app = context.app
+    var on by remember { mutableStateOf(home.prefs.keepOffline) }
+    var asking by remember { mutableStateOf(false) }
+    var line by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(on) {
+        while (true) {
+            line = withContext(Dispatchers.IO) { offlineText(context, home.prefs, on) }
+            delay(1000)
+        }
+    }
+    Section(tr("בטלפון", "On this phone"))
+    Line(Icons.Outlined.OfflinePin, tr("צ'אטים גם בלי חיבור", "Chats without a connection"), line, {
+        if (on) {
+            asking = true
+        } else {
+            home.prefs.keepOffline = true
+            on = true
+            Keeper.start(app)
+        }
+    }) { Switch(on, null) }
+    if (asking) AlertDialog(
+        { asking = false },
+        title = { Text(tr("למחוק את הצ'אטים מהטלפון?", "Remove the chats from the phone?")) },
+        text = { Text(tr("הם יישארו בשרת, וייפתחו רק כשיש אליו חיבור. אפשר להפעיל שוב בכל זמן.", "They stay on the server, and open only when it can be reached. You can turn this on again at any time.")) },
+        confirmButton = {
+            TextButton({
+                asking = false
+                on = false
+                home.prefs.keepOffline = false
+                home.prefs.offlineVersion = 0
+                thread(name = "forget") {
+                    Keeper.stop()
+                    app.archive.offline.forget(app)
+                }
+            }) { Text(tr("מחיקה", "Remove"), color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { TextButton({ asking = false }) { Text(tr("ביטול", "Cancel")) } },
+    )
+}
+
+private fun offlineText(context: Context, prefs: Prefs, on: Boolean): String {
+    if (!on) return tr("כבוי. הצ'אטים נפתחים רק כשיש חיבור לשרת.", "Off. Chats open only when the server can be reached.")
+    val state = Keeper.state
+    val used = size(context, Offline.bytes(context))
+    return when {
+        state.phase == Keeper.Phase.RUNNING ->
+            tr("מעתיק לטלפון: ${state.done} מתוך ${state.total} צ'אטים.", "Copying to the phone: ${state.done} of ${state.total} chats.")
+        prefs.lastSuccess > 0 && prefs.offlineVersion == prefs.lastSuccess ->
+            tr("כל הצ'אטים נפתחים ונמצאים בחיפוש גם בלי השרת. תופס $used, בלי המדיה, שמוצגת מתיקיית WhatsApp.", "All chats open and can be searched without the server. Uses $used, without the media, which is shown from the WhatsApp folder.")
+        state.phase == Keeper.Phase.WAITING_FOR_WIFI ->
+            tr("ההעתקה תמשיך כשהטלפון יתחבר ל-Wi-Fi.", "Copying continues when the phone is on Wi-Fi.")
+        else -> {
+            val (kept, complete) = context.app.archive.offline.counts()
+            if (kept == 0) tr("ההעתקה תתחיל כשיהיה חיבור לשרת, ב-Wi-Fi.", "Copying starts when the server can be reached, on Wi-Fi.")
+            else tr("$complete צ'אטים כבר בטלפון. ההעתקה תמשיך כשיהיה חיבור לשרת.", "$complete chats are on the phone. Copying continues when the server can be reached.")
         }
     }
 }

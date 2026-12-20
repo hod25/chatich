@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import gzip
 import hashlib
 import http.client
 import io
@@ -769,3 +770,23 @@ def test_restored_files_are_not_sent_again(app):
     assert ask(other_size)["missing"] == ["Media/a.jpg"]
     bad = phone.post("/server/api/restore/dates", json={"files": [{}]}, headers=auth)
     assert bad.status_code == 400
+
+
+def test_the_copy_for_the_phone_holds_only_its_owner_messages(app, tmp_path):
+    texts = {"dana": ["סוד של דנה"], "yossi": ["סוד של יוסי"]}
+    for owner in KEYS:
+        assert _upload_and_archive(app, tmp_path, owner, texts[owner])["last_run"]["status"] == "ok"
+    for owner, other in (("dana", "yossi"), ("yossi", "dana")):
+        phone, auth = _device(app, owner)
+        session = phone.post("/server/api/web-session", headers=auth).json
+        browser = app.test_client()
+        browser.set_cookie(session["cookie"], session["value"])
+        page = browser.get(
+            "/api/offline/messages",
+            query_string={"chat_id": "972500000001", "chat_type": "contact"},
+            headers={"Accept-Encoding": "gzip"},
+        )
+        assert page.status_code == 200
+        body = gzip.decompress(page.data).decode()
+        assert texts[owner][0] in body and texts[other][0] not in body
+    assert app.test_client().get("/api/offline/messages").status_code == 401

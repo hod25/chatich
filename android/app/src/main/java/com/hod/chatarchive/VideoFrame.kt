@@ -1,9 +1,11 @@
 package com.hod.chatarchive
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaDataSource
 import android.media.MediaMetadataRetriever
+import android.net.Uri
 import coil3.ImageLoader
 import coil3.asImage
 import coil3.decode.DataSource
@@ -22,7 +24,7 @@ import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 
-/** The first picture of a video on the server. WhatsApp's backup holds no previews for videos. */
+/** The first picture of a video, on the phone or on the server. WhatsApp's backup holds no previews for videos. */
 data class VideoFrame(val url: String)
 
 class VideoFrameKeyer : Keyer<VideoFrame> {
@@ -30,7 +32,7 @@ class VideoFrameKeyer : Keyer<VideoFrame> {
 }
 
 /** Reads only the parts of the file that the first picture needs, and keeps the picture on the phone. */
-class VideoFrameFetcher(private val url: String, private val http: OkHttpClient, private val dir: File) : Fetcher {
+class VideoFrameFetcher(private val url: String, private val http: OkHttpClient, private val dir: File, private val context: Context) : Fetcher {
     override suspend fun fetch(): FetchResult = withContext(Dispatchers.IO) {
         val name = MessageDigest.getInstance("SHA-256").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }
         val saved = File(dir, "$name.jpg")
@@ -38,7 +40,7 @@ class VideoFrameFetcher(private val url: String, private val http: OkHttpClient,
         val frame = turns.withPermit {
             val retriever = MediaMetadataRetriever()
             try {
-                retriever.setDataSource(Remote(url, http))
+                if (url.startsWith("content:")) retriever.setDataSource(context, Uri.parse(url)) else retriever.setDataSource(Remote(url, http))
                 retriever.getScaledFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, SIZE, SIZE)
             } catch (e: RuntimeException) {
                 throw IOException("no frame", e)
@@ -54,7 +56,7 @@ class VideoFrameFetcher(private val url: String, private val http: OkHttpClient,
     }
 
     class Factory(private val http: () -> OkHttpClient, private val dir: File) : Fetcher.Factory<VideoFrame> {
-        override fun create(data: VideoFrame, options: Options, imageLoader: ImageLoader) = VideoFrameFetcher(data.url, http(), dir)
+        override fun create(data: VideoFrame, options: Options, imageLoader: ImageLoader) = VideoFrameFetcher(data.url, http(), dir, options.context)
     }
 
     private class Remote(private val url: String, private val http: OkHttpClient) : MediaDataSource() {

@@ -17,6 +17,7 @@ class BackupJob : JobService() {
         val cancelled = AtomicBoolean().also { cancel = it }
         thread(name = "backup-job") {
             BackupEngine.run(this) { cancelled.get() }
+            Keeper.run(this) { cancelled.get() }
             if (!cancelled.get()) {
                 Notify.warnIfStale(this)
                 jobFinished(params, false)
