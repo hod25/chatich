@@ -4,6 +4,8 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import android.net.Uri
+import android.provider.DocumentsContract
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -14,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap
  * Media is not copied: pictures come from WhatsApp's own folder, where they still are.
  * Locked chats are never kept. Lives outside what Android backs up.
  */
-class Offline(context: Context) : SQLiteOpenHelper(context, file(context).path, null, 1) {
+class Offline(private val context: Context) : SQLiteOpenHelper(context, file(context).path, null, 1) {
     init { setWriteAheadLoggingEnabled(true) }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -202,10 +204,15 @@ class Offline(context: Context) : SQLiteOpenHelper(context, file(context).path, 
             readableDatabase.rawQuery(
                 "SELECT p.uri FROM file f JOIN present p ON p.path = f.original WHERE f.archive = ?", arrayOf(archivePath),
             ).use { if (it.moveToFirst()) it.getString(0) else null }
-        }.getOrNull()
+        }.getOrNull()?.takeIf(::exists) // deleted from the phone since the last backup: the server still has it
         found[archivePath] = uri.orEmpty()
         return uri
     }
+
+    private fun exists(uri: String): Boolean = runCatching {
+        context.contentResolver.query(Uri.parse(uri), arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null)
+            ?.use { it.moveToFirst() }
+    }.getOrNull() == true
 
     fun forget(context: Context) {
         close()

@@ -10,13 +10,16 @@ import kotlin.concurrent.thread
  * A stopped run continues where it ended; a chat that grew is read again only from its last days.
  */
 object Keeper {
-    enum class Phase { IDLE, RUNNING, WAITING_FOR_WIFI, FAILED }
+    enum class Phase { IDLE, RUNNING, WAITING_FOR_WIFI, FAILED, SERVER_TOO_OLD }
     class State(val phase: Phase, val done: Int = 0, val total: Int = 0)
 
     @Volatile var state = State(Phase.IDLE)
         private set
     private val busy = AtomicBoolean()
     @Volatile private var stopping = false
+    /** When the last run for a backup ended without finishing, so that it is not repeated every few seconds. */
+    @Volatile private var tried = 0L to 0L
+    private const val AGAIN_AFTER_MS = 30 * 60_000L
 
     /** Messages are read again from this far back, to catch late reactions, edits and deletions. */
     private const val AGAIN_MS = 3L * 24 * 60 * 60 * 1000
@@ -25,9 +28,19 @@ object Keeper {
     fun start(context: Context) {
         val app = context.app
         val prefs = Prefs(app)
-        if (!prefs.keepOffline || busy.get() || prefs.lastSuccess == 0L || prefs.offlineVersion == prefs.lastSuccess) return
+        val version = prefs.lastSuccess
+        if (!prefs.keepOffline || busy.get() || version == 0L || prefs.offlineVersion == version) return
+        // A server from before 0.7 cannot send the copy; it is asked again some hours later.
+        if (serverTooOld(prefs)) {
+            state = State(Phase.SERVER_TOO_OLD)
+            return
+        }
+        val (forVersion, at) = tried
+        if (forVersion == version && System.currentTimeMillis() - at < AGAIN_AFTER_MS) return
         thread(name = "keeper", isDaemon = true) { run(app) { stopping } }
     }
+
+    fun serverTooOld(prefs: Prefs) = System.currentTimeMillis() - prefs.offlineTooOld < 6 * 60 * 60_000L
 
     /** Stops a running copy, before its data is deleted. */
     fun stop() {
@@ -55,11 +68,28 @@ object Keeper {
             // The chats used most come first, so that they are ready soonest.
             val work = chats.filter { !offline.ready(it) }.sortedByDescending { it.ts }
             var done = chats.size - work.size
+            var skipped = 0
             state = State(Phase.RUNNING, done, chats.size)
             for (chat in work) {
                 if (cancelled() || !prefs.keepOffline) return false
-                copy(app.archive, offline, chat, cancelled)
+                try {
+                    copy(app.archive, offline, chat, cancelled)
+                } catch (e: ApiException) {
+                    if (e.status == 401) throw e // signed out: nothing more can be copied now
+                    if (e.status == 404 && e.code.isEmpty()) {
+                        prefs.offlineTooOld = System.currentTimeMillis()
+                        state = State(Phase.SERVER_TOO_OLD)
+                        return false
+                    }
+                    skipped++ // the server could not show this one chat; the others are still copied
+                } catch (e: org.json.JSONException) {
+                    skipped++
+                }
                 state = State(Phase.RUNNING, ++done, chats.size)
+            }
+            if (skipped > 0) {
+                state = State(Phase.FAILED, done - skipped, chats.size)
+                return false
             }
             if (prefs.lastSuccess == version) prefs.offlineVersion = version
             state = State(Phase.IDLE)
@@ -68,6 +98,7 @@ object Keeper {
             state = State(Phase.FAILED)
             return false
         } finally {
+            if (state.phase == Phase.FAILED) tried = prefs.lastSuccess to System.currentTimeMillis()
             if (state.phase == Phase.RUNNING) state = State(Phase.IDLE)
             busy.set(false)
         }

@@ -151,7 +151,8 @@ class Archive(context: Context) {
 
     /** Saves the newest page of a chat, unless this was done since the last backup. */
     suspend fun keep(chat: Chat) {
-        if (prefs.keepOffline) return
+        // Until the full copy has this chat, the newest page is kept as before.
+        if (prefs.keepOffline && io { offline.has(chat) }) return
         val saved = withContext(Dispatchers.IO) { File(cacheDir, hash("m:${chat.key}")).lastModified() }
         if (saved < prefs.lastSuccess || saved == 0L) latest(chat)
     }

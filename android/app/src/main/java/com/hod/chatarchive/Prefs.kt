@@ -71,6 +71,11 @@ class Prefs(context: Context) {
         get() = p.getLong("offline_version", 0)
         set(v) = p.edit().putLong("offline_version", v).apply()
 
+    /** When the server turned out too old to send the copy. */
+    var offlineTooOld: Long
+        get() = p.getLong("offline_too_old", 0)
+        set(v) = p.edit().putLong("offline_too_old", v).apply()
+
     /** Path -> hash of what was sent from the contact list, which has no file dates to compare. */
     var sentContacts: Map<String, String>
         get() = p.getStringSet("sent_contacts", emptySet())!!

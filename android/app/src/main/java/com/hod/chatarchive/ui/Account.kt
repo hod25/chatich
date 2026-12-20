@@ -597,6 +597,8 @@ private fun offlineText(context: Context, prefs: Prefs, on: Boolean): String {
             tr("מעתיק לטלפון: ${state.done} מתוך ${state.total} צ'אטים.", "Copying to the phone: ${state.done} of ${state.total} chats.")
         prefs.lastSuccess > 0 && prefs.offlineVersion == prefs.lastSuccess ->
             tr("כל הצ'אטים נפתחים ונמצאים בחיפוש גם בלי השרת. תופס $used, בלי המדיה, שמוצגת מתיקיית WhatsApp.", "All chats open and can be searched without the server. Uses $used, without the media, which is shown from the WhatsApp folder.")
+        state.phase == Keeper.Phase.SERVER_TOO_OLD || Keeper.serverTooOld(prefs) ->
+            tr("כדי לשמור את הצ'אטים בטלפון צריך לעדכן את השרת לגרסה 0.7 ומעלה.", "To keep the chats on the phone, the server needs version 0.7 or newer.")
         state.phase == Keeper.Phase.WAITING_FOR_WIFI ->
             tr("ההעתקה תמשיך כשהטלפון יתחבר ל-Wi-Fi.", "Copying continues when the phone is on Wi-Fi.")
         else -> {
