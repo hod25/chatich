@@ -9,6 +9,8 @@ import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 /** Sends what is new to the server. Only reads on the phone; nothing is ever deleted on either side. */
 object BackupEngine {
@@ -20,6 +22,7 @@ object BackupEngine {
 
     private const val MAX_OUTAGE_MS = 15 * 60_000L
     private const val SMALL_FILE = 2 * 1024 * 1024
+    private const val SMALL_AT_ONCE = 3
     private const val DATABASE = "msgstore.db.crypt15"
 
     @Volatile var state = State(Phase.IDLE)
@@ -132,7 +135,7 @@ object BackupEngine {
     /** Returns how many files the server could not take; one odd name must not stop the rest. */
     private fun send(context: Context, prefs: Prefs, api: Api, items: List<Source.Entry>, cancelled: () -> Boolean): Int {
         val byPath = items.associateBy { it.path }
-        var skipped = 0
+        val skipped = AtomicInteger()
         val missing = items.chunked(1000).flatMap { chunk ->
             if (cancelled()) throw Cancelled()
             val (wanted, rejected) = retrying(cancelled) {
@@ -140,26 +143,31 @@ object BackupEngine {
                     chunk.map { JSONObject().put("path", it.path).put("size", it.size).put("mtime_ms", it.mtime) }
                 )
             }
-            skipped += rejected.size
+            skipped.addAndGet(rejected.size)
             wanted
         }.mapNotNull { byPath[it] }
         val total = missing.sumOf { it.size }
-        var done = 0L
-        for (item in missing) {
-            state = State(Phase.UPLOADING, done, total)
+        val done = AtomicLong()
+        fun progress(bytes: Long) {
+            state = State(Phase.UPLOADING, done.addAndGet(bytes), total)
+        }
+        fun sendOne(item: Source.Entry, stop: () -> Boolean) {
+            progress(0)
+            var counted = 0L
             try {
                 // Most files are small. Reading those once, into memory, saves opening each of them twice.
                 val small = if (item.size <= SMALL_FILE) Source.open(context, item).use { it.readBytes() } else null
                 if (small != null && small.size.toLong() != item.size) throw FileChanged()
                 fun open(): InputStream = small?.let(::ByteArrayInputStream) ?: Source.open(context, item)
-                val hash = open().use { sha256(it, cancelled) }
+                val hash = open().use { sha256(it, stop) }
                 prefs.needsFinish = true
-                retrying(cancelled) {
+                retrying(stop) {
+                    progress(-counted) // a retry sends the file from its start
+                    counted = 0
                     open().use { body ->
-                        var sent = 0L
-                        api.upload(item.path, item.size, item.mtime, hash, body, cancelled) { n ->
-                            sent += n
-                            state = State(Phase.UPLOADING, done + sent, total)
+                        api.upload(item.path, item.size, item.mtime, hash, body, stop) { n ->
+                            counted += n
+                            progress(n.toLong())
                         }
                     }
                 }
@@ -168,11 +176,15 @@ object BackupEngine {
                 // Otherwise it was deleted on the phone since the folder was listed.
             } catch (e: ApiException) {
                 if (e.code != "name conflict") throw e
-                skipped++
+                skipped.incrementAndGet()
             }
-            done += item.size
+            progress(item.size - counted)
         }
-        return skipped
+        // A small file is mostly waiting for the server's answer; a large one fills the connection by itself.
+        val (small, large) = missing.partition { it.size <= SMALL_FILE }
+        inParallel(small, SMALL_AT_ONCE, cancelled, ::sendOne)
+        inParallel(large, 1, cancelled, ::sendOne)
+        return skipped.get()
     }
 
     private fun sendContacts(context: Context, prefs: Prefs, api: Api, cancelled: () -> Boolean) {
